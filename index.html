@@ -530,25 +530,6 @@
         border-color: var(--err-border);
       }
 
-      .option-box {
-        padding: 0.85rem 1rem;
-        border-radius: var(--radius-sm);
-        background: var(--warn-bg);
-        border: 1px solid var(--warn-border);
-        display: flex;
-        align-items: flex-start;
-        gap: 0.65rem;
-        font-size: 0.9rem;
-      }
-
-      .option-box input[type="checkbox"] {
-        margin-block-start: 0.25rem;
-        inline-size: 1.05rem;
-        block-size: 1.05rem;
-        accent-color: var(--action-teal);
-        flex-shrink: 0;
-      }
-
       .action-bar {
         display: flex;
         flex-wrap: wrap;
@@ -750,7 +731,7 @@
     <div class="header-inner">
       <div class="brand-block">
         <h1 data-i18n="title">The Witness 沙漠激光存档修复工具</h1>
-        <p class="brand-sub" data-i18n="subtitle">修复沙漠激光消失、山顶计数器卡在 10/11、盒底锁扣无法开启的存档 Bug</p>
+        <p class="brand-sub" data-i18n="subtitle">修复沙漠激光消失、山顶计数器少算 1 根或盒锁扣无法开启的存档 Bug（支持 1～11 根任意进度）</p>
       </div>
       <div class="header-controls">
         <span class="local-pill" data-i18n="localBadge">纯本地离线处理，不上传存档</span>
@@ -815,18 +796,18 @@
           <text x="718" y="44" text-anchor="middle" fill="#9fb4c7" font-size="11" id="svg-lbl-top7">顶面 7 锁扣</text>
           <text x="718" y="148" text-anchor="middle" fill="#dce6ee" font-size="12" font-weight="600" id="svg-lbl-bot4">底面 4 锁扣</text>
           <g id="svg-latches-group">
-            <!-- 7 Top Latches -->
+            <!-- 7 Top Latches (official progress_panel_door1..7 from save.entities) -->
             <rect class="svg-latch" data-latch="0x288fa" data-state="idle" x="658" y="66" width="14" height="18" rx="3" stroke-width="1.5"/>
             <rect class="svg-latch" data-latch="0x28908" data-state="idle" x="676" y="66" width="14" height="18" rx="3" stroke-width="1.5"/>
-            <rect class="svg-latch" data-latch="0x289a3" data-state="idle" x="694" y="66" width="14" height="18" rx="3" stroke-width="1.5"/>
-            <rect class="svg-latch" data-latch="0x289b1" data-state="idle" x="712" y="66" width="14" height="18" rx="3" stroke-width="1.5"/>
-            <rect class="svg-latch" data-latch="0x289c5" data-state="idle" x="730" y="66" width="14" height="18" rx="3" stroke-width="1.5"/>
-            <rect class="svg-latch" data-latch="0x289cb" data-state="idle" x="748" y="66" width="14" height="18" rx="3" stroke-width="1.5"/>
-            <rect class="svg-latch" data-latch="0x289de" data-state="idle" x="766" y="66" width="14" height="18" rx="3" stroke-width="1.5"/>
-            <!-- 4 Bottom Latches -->
-            <rect class="svg-latch" data-latch="0x289d8" data-state="idle" x="676" y="100" width="18" height="18" rx="3" stroke-width="1.5"/>
+            <rect class="svg-latch" data-latch="0x289b1" data-state="idle" x="694" y="66" width="14" height="18" rx="3" stroke-width="1.5"/>
+            <rect class="svg-latch" data-latch="0x289a3" data-state="idle" x="712" y="66" width="14" height="18" rx="3" stroke-width="1.5"/>
+            <rect class="svg-latch" data-latch="0x289d8" data-state="idle" x="730" y="66" width="14" height="18" rx="3" stroke-width="1.5"/>
+            <rect class="svg-latch" data-latch="0x289ce" data-state="idle" x="748" y="66" width="14" height="18" rx="3" stroke-width="1.5"/>
+            <rect class="svg-latch" data-latch="0x289cb" data-state="idle" x="766" y="66" width="14" height="18" rx="3" stroke-width="1.5"/>
+            <!-- 4 Bottom Latches (official progress_panel_door8..11 from save.entities) -->
+            <rect class="svg-latch" data-latch="0x289c5" data-state="idle" x="676" y="100" width="18" height="18" rx="3" stroke-width="1.5"/>
             <rect class="svg-latch" data-latch="0x289db" data-state="idle" x="700" y="100" width="18" height="18" rx="3" stroke-width="1.5"/>
-            <rect class="svg-latch" data-latch="0x289ce" data-state="idle" x="724" y="100" width="18" height="18" rx="3" stroke-width="1.5"/>
+            <rect class="svg-latch" data-latch="0x289de" data-state="idle" x="724" y="100" width="18" height="18" rx="3" stroke-width="1.5"/>
             <rect class="svg-latch" data-latch="0x289dd" data-state="idle" x="748" y="100" width="18" height="18" rx="3" stroke-width="1.5"/>
           </g>
         </svg>
@@ -868,11 +849,6 @@
 
       <ul class="check-list" id="check-list"></ul>
 
-      <div class="option-box" id="mirror-option-box" hidden>
-        <input type="checkbox" id="chk-align-mirror">
-        <label for="chk-align-mirror" id="lbl-align-mirror"></label>
-      </div>
-
       <div class="action-bar">
         <button type="button" class="btn-primary" id="btn-repair" disabled data-i18n="repairBtn">生成并下载修复存档</button>
         <button type="button" class="btn-secondary" id="btn-reset" data-i18n="resetBtn">清空并换一个存档</button>
@@ -891,9 +867,9 @@
         <summary data-i18n="faq1Title">修复前先确认：你遇到的是真 Bug 还是游戏机制？</summary>
         <div class="details-body" data-i18n-html="faq1Body">
           <ul>
-            <li>全岛一共有 <strong>11 根激光</strong>（不是 12 根）：顶面 7 锁扣进山，底面 4 锁扣满 11 根全部弹开。</li>
-            <li>沙漠激光默认<strong>不会直射山顶</strong>，而是射向小镇屋顶的反射镜；请先确认你已在小镇屋顶调准镜子。</li>
-            <li>满足以下全部条件即为本文解决的真 Bug：<strong>沙漠装置已升起展开 + 中央湖 11 盏灯全亮 + 沙漠无光束 + 山顶盒底差 1 个锁扣</strong>。</li>
+            <li>全岛一共有 <strong>11 根激光</strong>（不是 12 根）：前 7 根打开顶面 7 锁扣进山，满 11 根打开底面 4 锁扣。</li>
+            <li><strong>支持 1～11 根任意进度</strong>：无论你是第 1 根还是第 11 根激活沙漠激光，只要沙漠激光塔已升起展开却<strong>完全没有光束</strong>（或小镇反光板已对准山顶但山顶计数器少算了这一根），都属于本工具修复的真 Bug。</li>
+            <li>沙漠激光默认射向<strong>小镇屋顶反光板</strong>而非直射山顶。若你尚未把反光板转准山顶，本工具<strong>不会代转镜子、也不会改动山顶</strong>，仅补回激光实体；读档后去操作一下反光板旋转面板，后半段反射光束就会自动出现，转准山顶即可原生触发开锁。</li>
           </ul>
         </div>
       </details>
@@ -906,7 +882,7 @@
             <li>在 Steam 库中右键《The Witness》→ 属性 → 通用 → <strong>关闭 Steam 云同步</strong>，并确保游戏已完全退出。</li>
             <li>将下载的修复文件放入 <code>%APPDATA%\The Witness</code> 覆盖原同名 <code>.witness_campaign</code>（<strong>不要修改文件名</strong>，保留配套同名 <code>.png</code>）。</li>
             <li>启动游戏后点击 <strong>读取游戏（Load a Game）</strong>，手动选中对应时间槽位进入（<strong>不要直接点“继续”</strong>，防止加载了别的自动存档）。</li>
-            <li>确认激光与山顶盒底锁扣正常后，在游戏里走几步触发一次新自动存档，再退出游戏重开 Steam 云同步（如提示冲突，选择<strong>上传本地文件</strong>）。</li>
+            <li>确认激光正常（若之前未对准小镇反光板，请去小镇屋顶操作一下反光板旋转面板，后半段光束即会出现，转准山顶自动开锁）后，走几步触发新自动存档，退出游戏再重开 Steam 云同步（如提示冲突，选择<strong>上传本地文件</strong>）。</li>
           </ol>
         </div>
       </details>
@@ -914,13 +890,13 @@
       <details>
         <summary data-i18n="faq3Title">技术透明：这个网页具体修改了存档里的哪些数据？</summary>
         <div class="details-body" data-i18n-html="faq3Body">
-          <p>《The Witness》PC 存档（版本 18）为未压缩、无校验和的二进制文件。本工具全程在你的浏览器内存中执行以下精确修补，其余所有实体、进度与变量逐字节保持不变：</p>
+          <p>《The Witness》PC 存档（版本 18）为未压缩、无校验和的二进制文件。本工具全程在浏览器内存中执行最小精确修补，其余所有实体、进度与变量逐字节不变：</p>
           <ul>
-            <li>从 234 个经游戏引擎验证的安全动态实体 ID（<code>0x1e461 ~ 0x1fbc9</code>，避开 <code>0x22xxx</code> 静态场景实体段）中挑选当前存档完全空闲的 4 个 ID（优先 <code>0x1e9cd ~ 0x1e9d0</code>）。</li>
-            <li>修正沙漠激光塔 <code>0x12fc</code> 内部的悬空光束引用，补入缺失的 3 个自包含实体：<code>broken_laser</code>（沙漠→镜子）、<code>broken_laser_bounce</code>（镜子→山顶）、<code>broken_laser_sphere</code>（折射光球）。</li>
-            <li>向山顶计数器 <code>Gauge 0x0981</code> 补登记沙漠反射光束并更新数组对应位为 <code>1.0</code>。</li>
-            <li>自动定位山顶盒子 11 个锁扣（<code>obj_panels_End_top_LDoor_open</code>）中未开启的锁扣（通常为 <code>0x289dd</code>），补齐其 <code>Door</code> 开启记录与动画完成态。</li>
-            <li>下载前自动对生成结果执行从字节 <code>0</code> 到 <code>EOF</code> 的完整重解析与引用一致性校验，任一校验失败均会中止下载。</li>
+            <li>从 234 个经验证与官方 <code>save.entities</code> 零冲突的安全动态实体 ID（<code>0x1e461 ~ 0x1fbc9</code>，避开 <code>0x22xxx</code> 静态段）中挑选当前存档完全空闲的 4 个 ID（优先 <code>0x1e9cd ~ 0x1e9d0</code>）。</li>
+            <li>修正沙漠激光塔 <code>0x12fc</code> 的悬空光束引用，补入缺失的 3 个自包含实体：<code>broken_laser</code>（沙漠→反光板）、<code>broken_laser_bounce</code>（反射光束）、<code>broken_laser_sphere</code>（折射光球）。</li>
+            <li><strong>当小镇反光板（<code>0x09fa3</code>）已对准山顶时</strong>：向山顶计数器 <code>Gauge 0x0981</code> 补登记反射光束，并按游戏官方 <code>progress_panel_door1..11</code> 精确顺序补开对应槽位锁扣的 <code>Door</code> 与 <code>obj_panels_End_top_LDoor_open</code> 动画完成态（早期档缺失动画记录时自动补齐）。</li>
+            <li><strong>当小镇反光板尚未对准山顶时</strong>：不改动 <code>0x09fa3</code>、不动山顶计数器与任何锁扣，仅将反射光束初始终点收在镜面不穿帮，由你在游戏内操作反光板面板后原生接管触发。</li>
+            <li>下载前强制执行从字节 <code>0</code> 到 <code>EOF</code> 的完整重解析与一致性校验，任一校验失败均中止下载。</li>
           </ul>
         </div>
       </details>
@@ -945,12 +921,6 @@
     const TPL_BEAM1_B64 = 'zukBABoUAAAAAL88wMJYhCdCLOaUQQEAAIA/AhiIHD9577Y+AAAAgNW9ND8DEAIEAAQBYnJva2VuX2xhc2VyAAUAAAAABgAAAAAOAACAvw8AAAAAEGEfsEIRAAAAAAAAAAAAAAAAEgAAgD8TCowMw2fS60JDD5dBFNXCTsIenAjCFb2SQRXFWE7CoFEJwsu7kkEWhtBTPyWvYT8AAAAAAACAPxdxPYo+AACAP2ZmZj8AAIA/GHZCK0YZAQAAABoBAAAA';
     const TPL_BEAM2_B64 = 'z+kBABoUAAAAABlnTkK2ty7CwtM9QgEAAIA/AqaiYz1B/Bk/AAAAgNMDTD8DEAIEAAQBYnJva2VuX2xhc2VyX2JvdW5jZQAFAAAAAAYAAAAADgAAgL8PAAAAABDbiddCEQAAAAAAAAAAAAAAABIAAIA/E83gTsKEiAjCO7KSQRTA6xpD6eZUwjQnmUIVwOsaQ+nmVMI0J5lCFobQUz8lr2E/AAAAAAAAgD8XcT2KPgAAgD9mZmY/AACAPxh2QitGGQAAAAAaAQAAAA==';
 
-    // Town rooftop mirror alignment templates (optional if player hasn't aimed mirror yet)
-    const TPL_MIRROR_DOOR_09FA3_B64 = 'o58AAAoDAAAAAgAAAAAAAAAALIz+vsYeXr8eVlUVPx9WVRU/';
-    const TPL_MIRROR_PANEL_1C344_B64 = 'RMMBAB0CAAAAAIuuTsIhgQjCQAeRQQJz9ZS9DHQCPt0b+76/6Vu/';
-    const TPL_MIRROR_PANEL_1C345_B64 = 'RcMBAB0CAAAAAMGbTsKKcwjC6h6RQQIg9ZS9w3MCPkgb+7486Vu/';
-    const TPL_MIRROR_PARTICLE_0C3A4_B64 = 'pMMAACQDAAAAAF26TMIecAnCr9KPQQIIsQo/lif4vdDFlT5+M0e/EjAAAAE=';
-
     const DESERT_LASER_ID = 0x12fc;
     const MOUNTAIN_GAUGE_ID = 0x0981;
     const TOWN_MIRROR_DOOR_ID = 0x09fa3;
@@ -961,10 +931,11 @@
       0x0bf7, 0x28a5, 0x32fa, 0x153a, 0x17c66, 0x12fc
     ];
 
-    // 7 top latches + 4 bottom latches (canonical order; 0x289dd is the 11th latch)
+    // Official progress_panel_door1..11 order verified from data-pc.zip/save.entities
+    // 7 top latches (#1..#7) + 4 bottom latches (#8..#11)
     const LATCH_IDS_ORDERED = [
-      0x288fa, 0x28908, 0x289a3, 0x289b1, 0x289c5, 0x289cb, 0x289de,
-      0x289d8, 0x289db, 0x289ce, 0x289dd
+      0x288fa, 0x28908, 0x289b1, 0x289a3, 0x289d8, 0x289ce, 0x289cb,
+      0x289c5, 0x289db, 0x289de, 0x289dd
     ];
     const LATCH_ANIM_NAME = 'obj_panels_End_top_LDoor_open';
     const LATCH_ANIM_DURATION = 1.0666667222976685;
@@ -1293,6 +1264,7 @@
       for (let i = 0; i < delCount; i++) { delIds.push(dv.getUint32(p, true)); p += 4; }
 
       if (p + 4 > bytes.length) return null;
+      const animCountOff = p;
       const animCount = dv.getUint32(p, true); p += 4;
       if (animCount > 100000) return null;
       const anims = [];
@@ -1320,6 +1292,7 @@
         p += 30;
         anims.push({ start, end: p, eid, name, f1Off, f1, d1, d2, d3, b1, b2 });
       }
+      const animsEndOff = p;
 
       if (p + 4 > bytes.length) return null;
       const varCount = dv.getUint32(p, true); p += 4;
@@ -1348,7 +1321,7 @@
       }
 
       if (p !== bytes.length) return null;
-      return { magicOff, delIds, anims, varCount, epCount };
+      return { magicOff, delIds, animCountOff, animsEndOff, anims, varCount, epCount };
     }
 
     function parseSave(bytes) {
@@ -1373,6 +1346,7 @@
       const epsTotal = dv.getUint32(0x25, true);
       const obelisksSolved = dv.getUint32(0x29, true);
       const obelisksTotal = dv.getUint32(0x2d, true);
+      const worldClock = dv.getFloat64(0x55, true);
 
       const typeCountOff = amIdx - 4;
       const typeCount = dv.getUint32(typeCountOff, true);
@@ -1500,6 +1474,7 @@
         epsTotal,
         obelisksSolved,
         obelisksTotal,
+        worldClock,
         types,
         typeIdByName,
         entCountOff,
@@ -1585,31 +1560,49 @@
       const openLatchCount = latches.filter(l => l.isOpen).length;
       const closedLatches = latches.filter(l => !l.isOpen);
 
-      // Determine expected laser count once desert laser is aimed at mountain
-      const targetGaugeCount = desertRegisteredInGauge ? gaugeActiveCount : Math.min(11, gaugeActiveCount + 1);
-      const latchesMissingForTarget = Math.max(0, targetGaugeCount - openLatchCount);
-      const latchesToOpen = closedLatches.slice(0, latchesMissingForTarget);
+      // Determine expected laser count & required latches in official progress_panel_door1..11 order
+      const targetGaugeCount = mirrorAligned
+        ? (desertRegisteredInGauge ? gaugeActiveCount : Math.min(11, gaugeActiveCount + 1))
+        : gaugeActiveCount;
+      const latchesToOpen = mirrorAligned
+        ? latches.slice(0, targetGaugeCount).filter(l => !l.isOpen)
+        : [];
 
-      // Determine verdict
+      // Determine verdict & repairMode (never auto-rotate Town mirror; let player rotate it in-game)
+      const all3EntitiesHealthy = beam1Exists && beam2Exists && sphereExists && !outOfRangeIds;
       let verdict = 'NEEDS_REPAIR';
+      let repairMode = 'full_mountain';
+
       if (!desertActive) {
         verdict = 'DESERT_NOT_ACTIVATED';
+        repairMode = 'none';
+      } else if (!mirrorAligned) {
+        if (all3EntitiesHealthy) {
+          // Primary + bounce + sphere exist with safe IDs; player just needs to aim Town mirror
+          verdict = 'MIRROR_NOT_ALIGNED';
+          repairMode = 'none';
+        } else {
+          // Desert bug hit before aiming Town mirror: fix 0x12fc + 3 entities only, leave mirror & Mountain untouched
+          verdict = 'NEEDS_REPAIR';
+          repairMode = 'beams_only_mirror_unaligned';
+        }
       } else if (
-        beam1Exists && beam2Exists && sphereExists &&
-        !outOfRangeIds &&
+        all3EntitiesHealthy &&
         desertRegisteredInGauge &&
-        latchesMissingForTarget === 0 &&
+        latchesToOpen.length === 0 &&
         gaugeA[gaugeActiveCount] === 1.0 &&
         gaugeB[gaugeActiveCount] === 1.0
       ) {
         verdict = 'ALREADY_HEALTHY';
-      } else if (beam1Exists && !outOfRangeIds && !mirrorAligned) {
-        // Desert primary beam is healthy; player simply hasn't aimed the Town rooftop mirror at the Mountain yet
-        verdict = 'MIRROR_NOT_ALIGNED';
+        repairMode = 'none';
+      } else {
+        verdict = 'NEEDS_REPAIR';
+        repairMode = 'full_mountain';
       }
 
       return {
         verdict,
+        repairMode,
         activeLaserIds,
         desertLaser,
         desertState,
@@ -1754,8 +1747,55 @@
       return buf;
     }
 
-    function repairSave(parsed, diag, options = {}) {
-      const alignMirror = Boolean(options.alignMirror);
+    function buildCompletedLatchAnimBytes(latchId, worldClock) {
+      const nameBytes = new TextEncoder().encode(LATCH_ANIM_NAME + '\0');
+      const buf = new Uint8Array(4 + 1 + nameBytes.length + 30);
+      const dv = new DataView(buf.buffer);
+      let p = 0;
+      dv.setUint32(p, latchId, true); p += 4;
+      buf[p++] = 1;
+      buf.set(nameBytes, p); p += nameBytes.length;
+      dv.setFloat32(p, 1.0, true); p += 4;
+      dv.setFloat64(p, LATCH_ANIM_DURATION, true); p += 8;
+      dv.setFloat64(p, LATCH_ANIM_DURATION, true); p += 8;
+      dv.setFloat64(p, Number.isFinite(worldClock) ? worldClock : 0.0, true); p += 8;
+      buf[p++] = 0;
+      buf[p++] = 1;
+      return buf;
+    }
+
+    // For saves where Town mirror isn't aimed at the Mountain yet: keep broken_laser_bounce
+    // anchored cleanly at the mirror surface so no fake beam points at the Mountain before
+    // the player interacts with the Town rooftop reflector panel.
+    function neutralizeBeam2Bytes(beam2Bytes) {
+      const copy = new Uint8Array(beam2Bytes);
+      const dv = new DataView(copy.buffer);
+      const startPos = [-51.71953201293945, -34.13331604003906, 18.337026596069336];
+      const stubEnd = [-51.71953201293945, -34.13331604003906, 18.35];
+      const nf = dv.getUint32(5, true);
+      let p = 9;
+      for (let i = 0; i < nf; i++) {
+        const tag = copy[p++];
+        const kind = TYPE_TAGS.Laser_Beam[tag] || BASE_TAGS[tag];
+        if (tag === 0x00) {
+          dv.setFloat32(p, startPos[0], true);
+          dv.setFloat32(p + 4, startPos[1], true);
+          dv.setFloat32(p + 8, startPos[2], true);
+        } else if (tag === 0x10) {
+          dv.setFloat32(p, 1.0, true);
+        } else if (tag === 0x14 || tag === 0x15) {
+          dv.setFloat32(p, stubEnd[0], true);
+          dv.setFloat32(p + 4, stubEnd[1], true);
+          dv.setFloat32(p + 8, stubEnd[2], true);
+        }
+        p = readField(copy, dv, p, kind).next;
+      }
+      return copy;
+    }
+
+    function repairSave(parsed, diag) {
+      const repairMode = diag.repairMode || (diag.mirrorAligned ? 'full_mountain' : 'beams_only_mirror_unaligned');
+      const beamsOnlyMode = repairMode === 'beams_only_mirror_unaligned';
       const doorTypeId = parsed.typeIdByName.Door;
       const gaugeTypeId = parsed.typeIdByName.Gauge;
       const beamTypeId = parsed.typeIdByName.Laser_Beam;
@@ -1770,7 +1810,7 @@
       const actions = [];
       let addedEntitiesCount = 0;
 
-      // If any desert entity is missing or uses out-of-range IDs, allocate/reuse safe IDs cleanly
+      // If any desert entity is missing or uses out-of-range IDs, allocate safe IDs cleanly
       const entitiesToRemove = new Set();
       const doorsToInsert = [];
       const beamsToInsert = [];
@@ -1796,83 +1836,73 @@
         beam1Bytes[4] = beamTypeId;
         beamsToInsert.push(beam1Bytes);
 
-        const beam2Bytes = b64ToBytes(TPL_BEAM2_B64);
+        let beam2Bytes = b64ToBytes(TPL_BEAM2_B64);
         new DataView(beam2Bytes.buffer).setUint32(0, beam2Id, true);
         beam2Bytes[4] = beamTypeId;
+        if (beamsOnlyMode) {
+          beam2Bytes = neutralizeBeam2Bytes(beam2Bytes);
+        }
         beamsToInsert.push(beam2Bytes);
 
         actions.push({
           type: 'desert_entities',
-          sndId, beam1Id, beam2Id, sphereId
+          sndId, beam1Id, beam2Id, sphereId,
+          unalignedMirror: beamsOnlyMode
         });
       }
 
-      // Prepare missing or closed mountain box latch Doors + animations
+      // Mountain Gauge & Box Latches are ONLY modified when the Town mirror is already aimed at the Mountain.
+      // When the mirror is unaligned, leave Gauge 0x0981 and all latches completely untouched so the game
+      // natively registers the beam and pops the latch once the player aims the mirror in-game.
       const existingById = new Map(parsed.entities.map(e => [e.eid, e]));
       const doorReplaceMap = new Map();
-      const latchAnimsToOpen = new Set();
+      const latchAnimsToPatch = new Set();
+      const latchAnimsToInsert = [];
       const openedLatchIds = [];
-      for (const latch of diag.latchesToOpen) {
-        if (!latch.doorOpen) {
-          const openDoorBytes = buildOpenLatchDoorBytes(doorTypeId, latch.eid);
-          if (existingById.has(latch.eid)) {
-            doorReplaceMap.set(latch.eid, openDoorBytes);
-          } else {
-            doorsToInsert.push(openDoorBytes);
-          }
-        }
-        if (!latch.animOpen && latch.hasAnim) {
-          latchAnimsToOpen.add(latch.eid);
-        }
-        openedLatchIds.push(latch.eid);
-      }
-      if (openedLatchIds.length > 0) {
-        actions.push({ type: 'latches', ids: openedLatchIds });
-      }
-
-      // Optional Town Mirror alignment if player requested it
-      const mirrorReplaceMap = new Map();
-      const extraInsertByType = new Map();
-      if (alignMirror && !diag.mirrorAligned) {
-        const mDoor = b64ToBytes(TPL_MIRROR_DOOR_09FA3_B64);
-        mDoor[4] = doorTypeId;
-        if (existingById.has(TOWN_MIRROR_DOOR_ID)) mirrorReplaceMap.set(TOWN_MIRROR_DOOR_ID, mDoor);
-        else doorsToInsert.push(mDoor);
-
-        if (parsed.parseMode === 'full-strict') {
-          const extras = [
-            [0x1c344, 'Machine_Panel', b64ToBytes(TPL_MIRROR_PANEL_1C344_B64)],
-            [0x1c345, 'Machine_Panel', b64ToBytes(TPL_MIRROR_PANEL_1C345_B64)],
-            [0x0c3a4, 'Particle_Source', b64ToBytes(TPL_MIRROR_PARTICLE_0C3A4_B64)]
-          ];
-          for (const [eid, tn, raw] of extras) {
-            raw[4] = parsed.typeIdByName[tn];
-            if (existingById.has(eid)) mirrorReplaceMap.set(eid, raw);
-            else {
-              if (!extraInsertByType.has(tn)) extraInsertByType.set(tn, []);
-              extraInsertByType.get(tn).push(raw);
-            }
-          }
-        }
-        actions.push({ type: 'mirror_align' });
-      }
-
-      // Build updated Gauge 0x0981
       let newGaugeBytes = null;
       let insertNewGauge = false;
-      const oldBeam2Id = diag.beam2Entity ? diag.beam2Entity.eid : diag.curBeam2Id;
-      const newSources = diag.gaugeSources.filter(id => id !== oldBeam2Id && id !== beam2Id);
-      newSources.push(beam2Id);
-      const newCount = newSources.length;
-      const newArrA = new Array(12).fill(0.0);
-      const newArrB = new Array(12).fill(0.0);
-      for (let i = 1; i <= Math.min(11, newCount); i++) {
-        newArrA[i] = 1.0;
-        newArrB[i] = 1.0;
+      let newCount = diag.gaugeActiveCount;
+
+      if (beamsOnlyMode) {
+        actions.push({ type: 'mirror_manual_notice' });
+      } else {
+        for (const latch of diag.latchesToOpen) {
+          if (!latch.doorOpen) {
+            const openDoorBytes = buildOpenLatchDoorBytes(doorTypeId, latch.eid);
+            if (existingById.has(latch.eid)) {
+              doorReplaceMap.set(latch.eid, openDoorBytes);
+            } else {
+              doorsToInsert.push(openDoorBytes);
+            }
+          }
+          if (!latch.animOpen) {
+            if (latch.hasAnim) {
+              latchAnimsToPatch.add(latch.eid);
+            } else {
+              latchAnimsToInsert.push(buildCompletedLatchAnimBytes(latch.eid, parsed.worldClock));
+            }
+          }
+          openedLatchIds.push(latch.eid);
+        }
+        if (openedLatchIds.length > 0) {
+          actions.push({ type: 'latches', ids: openedLatchIds });
+        }
+
+        // Build updated Gauge 0x0981
+        const oldBeam2Id = diag.beam2Entity ? diag.beam2Entity.eid : diag.curBeam2Id;
+        const newSources = diag.gaugeSources.filter(id => id !== oldBeam2Id && id !== beam2Id);
+        newSources.push(beam2Id);
+        newCount = newSources.length;
+        const newArrA = new Array(12).fill(0.0);
+        const newArrB = new Array(12).fill(0.0);
+        for (let i = 1; i <= Math.min(11, newCount); i++) {
+          newArrA[i] = 1.0;
+          newArrB[i] = 1.0;
+        }
+        newGaugeBytes = buildGauge0981Bytes(gaugeTypeId, newSources, newArrA, newArrB);
+        if (!diag.gauge) insertNewGauge = true;
+        actions.push({ type: 'gauge', count: newCount, beam2Id });
       }
-      newGaugeBytes = buildGauge0981Bytes(gaugeTypeId, newSources, newArrA, newArrB);
-      if (!diag.gauge) insertNewGauge = true;
-      actions.push({ type: 'gauge', count: newCount, beam2Id });
 
       // Build updated Laser 0x12fc
       const newLaserBytes = needNewLaserSet
@@ -1913,8 +1943,6 @@
           chunks.push(newLaserBytes);
         } else if (doorReplaceMap.has(e.eid)) {
           chunks.push(doorReplaceMap.get(e.eid));
-        } else if (mirrorReplaceMap.has(e.eid)) {
-          chunks.push(mirrorReplaceMap.get(e.eid));
         } else {
           chunks.push(e.raw);
         }
@@ -1934,14 +1962,6 @@
         if (!insertedBeams && e.tname === 'Laser_Beam' && nextType !== 'Laser_Beam') {
           for (const b of beamsToInsert) { chunks.push(b); addedEntitiesCount += 1; }
           insertedBeams = true;
-        }
-        // Optional extra mirror entities if full-strict
-        if (extraInsertByType.has(e.tname) && nextType !== e.tname) {
-          for (const ex of extraInsertByType.get(e.tname)) {
-            chunks.push(ex);
-            addedEntitiesCount += 1;
-          }
-          extraInsertByType.delete(e.tname);
         }
       }
 
@@ -1964,17 +1984,43 @@
         chunks.push(parsed.bytes.subarray(parsed.opaqueTailStart, parsed.trailer.magicOff));
       }
 
-      // Patch trailer animation entries in place (same byte length!)
-      const trailerCopy = new Uint8Array(parsed.bytes.subarray(parsed.trailer.magicOff));
-      const tdv = new DataView(trailerCopy.buffer);
+      // Patch existing trailer animation entries in place, and append any missing latch animations
+      // (for early 1-2 laser saves that haven't generated Mountain latch animation entries yet)
+      let trailerFinal;
       let animsPatched = 0;
-      for (const a of parsed.trailer.anims) {
-        if (latchAnimsToOpen.has(a.eid)) {
-          const rel = a.f1Off - parsed.trailer.magicOff;
-          tdv.setFloat32(rel, 1.0, true);
-          tdv.setFloat64(rel + 4, a.d2, true);
-          animsPatched += 1;
+      const trailerOrig = parsed.bytes.subarray(parsed.trailer.magicOff);
+      if (latchAnimsToInsert.length === 0) {
+        const trailerCopy = new Uint8Array(trailerOrig);
+        const tdv = new DataView(trailerCopy.buffer);
+        for (const a of parsed.trailer.anims) {
+          if (latchAnimsToPatch.has(a.eid)) {
+            const rel = a.f1Off - parsed.trailer.magicOff;
+            tdv.setFloat32(rel, 1.0, true);
+            tdv.setFloat64(rel + 4, a.d2, true);
+            animsPatched += 1;
+          }
         }
+        trailerFinal = trailerCopy;
+      } else {
+        const prefixLen = parsed.trailer.animsEndOff - parsed.trailer.magicOff;
+        const trailerHead = new Uint8Array(trailerOrig.subarray(0, prefixLen));
+        const tdv = new DataView(trailerHead.buffer);
+        const relAnimCountOff = parsed.trailer.animCountOff - parsed.trailer.magicOff;
+        tdv.setUint32(relAnimCountOff, parsed.trailer.anims.length + latchAnimsToInsert.length, true);
+        for (const a of parsed.trailer.anims) {
+          if (latchAnimsToPatch.has(a.eid)) {
+            const rel = a.f1Off - parsed.trailer.magicOff;
+            tdv.setFloat32(rel, 1.0, true);
+            tdv.setFloat64(rel + 4, a.d2, true);
+            animsPatched += 1;
+          }
+        }
+        animsPatched += latchAnimsToInsert.length;
+        trailerFinal = concatChunks([
+          trailerHead,
+          ...latchAnimsToInsert,
+          trailerOrig.subarray(prefixLen)
+        ]);
       }
 
       const newEntCount = parsed.entCount + addedEntitiesCount;
@@ -1985,18 +2031,21 @@
         parsed.bytes.subarray(0, parsed.entCountOff),
         entCountBuf,
         ...chunks,
-        trailerCopy
+        trailerFinal
       ]);
 
       // Mandatory Pre-Download Self-Verification (re-parse byte 0 .. EOF!)
       const verify = selfVerifyRepaired(parsed, outBytes, {
+        repairMode,
         expectedEntCount: newEntCount,
         sndId, beam1Id, beam2Id, sphereId,
         openedLatchIds,
-        targetGaugeCount: newCount
+        targetGaugeCount: newCount,
+        origOpenLatchCount: diag.openLatchCount
       });
 
       return {
+        repairMode,
         outBytes,
         addedEntitiesCount,
         animsPatched,
@@ -2028,12 +2077,22 @@
       if (reDiag.outOfRangeIds) {
         throw new Error('VERIFY_FAIL: out-of-range dynamic ID still present');
       }
-      if (!reDiag.desertRegisteredInGauge || reDiag.gaugeActiveCount !== exp.targetGaugeCount) {
-        throw new Error('VERIFY_FAIL: Gauge 0x0981 mismatch after repair');
-      }
-      for (const lid of exp.openedLatchIds) {
-        const l = reDiag.latches.find(x => x.eid === lid);
-        if (!l || !l.isOpen) throw new Error(`VERIFY_FAIL: latch ${hexId(lid)} not open after repair`);
+
+      if (exp.repairMode === 'beams_only_mirror_unaligned') {
+        if (reDiag.verdict !== 'MIRROR_NOT_ALIGNED') {
+          throw new Error(`VERIFY_FAIL: expected MIRROR_NOT_ALIGNED, got ${reDiag.verdict}`);
+        }
+        if (reDiag.gaugeActiveCount !== exp.targetGaugeCount || reDiag.openLatchCount !== exp.origOpenLatchCount) {
+          throw new Error('VERIFY_FAIL: Mountain Gauge or latches modified unexpectedly in unaligned-mirror mode');
+        }
+      } else {
+        if (!reDiag.desertRegisteredInGauge || reDiag.gaugeActiveCount !== exp.targetGaugeCount) {
+          throw new Error('VERIFY_FAIL: Gauge 0x0981 mismatch after repair');
+        }
+        for (const lid of exp.openedLatchIds) {
+          const l = reDiag.latches.find(x => x.eid === lid);
+          if (!l || !l.isOpen) throw new Error(`VERIFY_FAIL: latch ${hexId(lid)} not open after repair`);
+        }
       }
 
       return {
@@ -2062,11 +2121,11 @@
       zh: {
         pageTitle: 'The Witness 沙漠激光存档修复工具 | Desert Laser Save Fixer',
         title: 'The Witness 沙漠激光存档修复工具',
-        subtitle: '修复沙漠激光消失、山顶计数器卡在 10/11、盒底锁扣无法开启的存档 Bug',
+        subtitle: '修复沙漠激光消失、山顶计数器少算 1 根或盒锁扣无法开启的存档 Bug（支持 1～11 根任意进度）',
         localBadge: '纯本地离线处理，不上传存档',
         schematicStandby: '等待加载 .witness_campaign 存档以检测激光链路状态',
         svgDesert: '沙漠激光塔',
-        svgMirror: '小镇反射镜',
+        svgMirror: '小镇反光板',
         svgGauge: '山顶计数器',
         svgTop7: '顶面 7 锁扣',
         svgBot4: '底面 4 锁扣',
@@ -2081,12 +2140,12 @@
         repairedAgainBtn: '重新下载修复存档',
         resetBtn: '清空并换一个存档',
         guideHeading: '使用说明与防踩坑指南',
-        footerText: '开源单文件离线工具 · 专为《The Witness》PC v18 存档设计 · 请始终先备份原存档',
+        footerText: '开源单文件离线工具 · 专为《The Witness》PC v18 存档设计 · 支持 1～11 根全进度 · 请始终先备份原存档',
         faq1Title: '修复前先确认：你遇到的是真 Bug 还是游戏机制？',
         faq1Body: `<ul>
-          <li>全岛一共有 <strong>11 根激光</strong>（不是 12 根）：顶面 7 锁扣进山，底面 4 锁扣满 11 根全部弹开。</li>
-          <li>沙漠激光默认<strong>不会直射山顶</strong>，而是射向小镇屋顶的反射镜；请先确认你已在小镇屋顶调准镜子。</li>
-          <li>满足以下全部条件即为本文解决的真 Bug：<strong>沙漠装置已升起展开 + 中央湖 11 盏灯全亮 + 沙漠无光束 + 山顶盒底差 1 个锁扣</strong>。</li>
+          <li>全岛一共有 <strong>11 根激光</strong>（不是 12 根）：前 7 根打开顶面 7 锁扣进山，满 11 根打开底面 4 锁扣。</li>
+          <li><strong>支持 1～11 根任意进度</strong>：无论你是第 1 根还是第 11 根激活沙漠激光，只要沙漠激光塔已升起展开却<strong>完全没有光束</strong>（或小镇反光板已对准山顶但山顶计数器少算了这一根），都属于本工具修复的真 Bug。</li>
+          <li>沙漠激光默认射向<strong>小镇屋顶反光板</strong>而非直射山顶。若你尚未把反光板转准山顶，本工具<strong>不会代转镜子、也不会改动山顶</strong>，仅补回激光实体；读档后去操作一下反光板旋转面板，后半段反射光束就会自动出现，转准山顶即可原生触发开锁。</li>
         </ul>`,
         faq2Title: '如何安全替换存档（必看：关闭 Steam 云同步与选档方式）',
         faq2Body: `<ol>
@@ -2094,16 +2153,16 @@
           <li>在 Steam 库中右键《The Witness》→ 属性 → 通用 → <strong>关闭 Steam 云同步</strong>，并确保游戏已完全退出。</li>
           <li>将下载的修复文件放入 <code>%APPDATA%\\The Witness</code> 覆盖原同名 <code>.witness_campaign</code>（<strong>不要修改文件名</strong>，保留配套同名 <code>.png</code>）。</li>
           <li>启动游戏后点击 <strong>读取游戏（Load a Game）</strong>，手动选中对应时间槽位进入（<strong>不要直接点“继续”</strong>，防止加载了别的自动存档）。</li>
-          <li>确认激光与山顶盒底锁扣正常后，在游戏里走几步触发一次新自动存档，再退出游戏重开 Steam 云同步（如提示冲突，选择<strong>上传本地文件</strong>）。</li>
+          <li>确认激光正常（若之前未对准小镇反光板，请去小镇屋顶操作一下反光板旋转面板，后半段光束即会出现，转准山顶自动开锁）后，走几步触发新自动存档，退出游戏再重开 Steam 云同步（如提示冲突，选择<strong>上传本地文件</strong>）。</li>
         </ol>`,
         faq3Title: '技术透明：这个网页具体修改了存档里的哪些数据？',
-        faq3Body: `<p>《The Witness》PC 存档（版本 18）为未压缩、无校验和的二进制文件。本工具全程在你的浏览器内存中执行以下精确修补，其余所有实体、进度与变量逐字节保持不变：</p>
+        faq3Body: `<p>《The Witness》PC 存档（版本 18）为未压缩、无校验和的二进制文件。本工具全程在浏览器内存中执行最小精确修补，其余所有实体、进度与变量逐字节不变：</p>
         <ul>
-          <li>从 234 个经游戏引擎验证的安全动态实体 ID（<code>0x1e461 ~ 0x1fbc9</code>，避开 <code>0x22xxx</code> 静态场景实体段）中挑选当前存档完全空闲的 4 个 ID（优先 <code>0x1e9cd ~ 0x1e9d0</code>）。</li>
-          <li>修正沙漠激光塔 <code>0x12fc</code> 内部的悬空光束引用，补入缺失的 3 个自包含实体：<code>broken_laser</code>（沙漠→镜子）、<code>broken_laser_bounce</code>（镜子→山顶）、<code>broken_laser_sphere</code>（折射光球）。</li>
-          <li>向山顶计数器 <code>Gauge 0x0981</code> 补登记沙漠反射光束并更新数组对应位为 <code>1.0</code>。</li>
-          <li>自动定位山顶盒子 11 个锁扣（<code>obj_panels_End_top_LDoor_open</code>）中未开启的锁扣（通常为 <code>0x289dd</code>），补齐其 <code>Door</code> 开启记录与动画完成态。</li>
-          <li>下载前自动对生成结果执行从字节 <code>0</code> 到 <code>EOF</code> 的完整重解析与引用一致性校验，任一校验失败均会中止下载。</li>
+          <li>从 234 个经验证与官方 <code>save.entities</code> 零冲突的安全动态实体 ID（<code>0x1e461 ~ 0x1fbc9</code>，避开 <code>0x22xxx</code> 静态段）中挑选当前存档完全空闲的 4 个 ID（优先 <code>0x1e9cd ~ 0x1e9d0</code>）。</li>
+          <li>修正沙漠激光塔 <code>0x12fc</code> 的悬空光束引用，补入缺失的 3 个自包含实体：<code>broken_laser</code>（沙漠→反光板）、<code>broken_laser_bounce</code>（反射光束）、<code>broken_laser_sphere</code>（折射光球）。</li>
+          <li><strong>当小镇反光板（<code>0x09fa3</code>）已对准山顶时</strong>：向山顶计数器 <code>Gauge 0x0981</code> 补登记反射光束，并按游戏官方 <code>progress_panel_door1..11</code> 精确顺序补开对应槽位锁扣的 <code>Door</code> 与 <code>obj_panels_End_top_LDoor_open</code> 动画完成态（早期档缺失动画记录时自动补齐）。</li>
+          <li><strong>当小镇反光板尚未对准山顶时</strong>：不改动 <code>0x09fa3</code>、不动山顶计数器与任何锁扣，仅将反射光束初始终点收在镜面不穿帮，由你在游戏内操作反光板面板后原生接管触发。</li>
+          <li>下载前强制执行从字节 <code>0</code> 到 <code>EOF</code> 的完整重解析与一致性校验，任一校验失败均中止下载。</li>
         </ul>`,
         metaFile: '文件名',
         metaPanels: '已解面板',
@@ -2113,23 +2172,28 @@
         parseFull: '全量严格 (0→EOF)',
         parsePrefix: '前缀严格安全模式',
         verdictNeedsTitle: '确认命中沙漠激光存档 Bug，可一键修复',
-        verdictNeedsDesc: (d) => `沙漠激光塔已激活，但检测到光束/光球实体缺失、动态 ID 越界或山顶第 ${d.targetGaugeCount} 锁扣未开。点击下方按钮即可离线修补并自动验证。`,
+        verdictNeedsDesc: (d) => d.repairMode === 'beams_only_mirror_unaligned'
+          ? '沙漠激光塔已激活但检测到光束/光球实体缺失或动态 ID 越界。由于小镇屋顶反光板尚未对准山顶，本次修复仅补齐沙漠激光实体，不代转镜子、不动山顶。读档后沙漠光束会先停在反光板面，去操作一下反光板旋转面板，后半段反射光束就会自动出现，转准山顶即可原生触发计数与开锁。'
+          : `沙漠激光塔已激活且小镇反光板已对准山顶，但检测到光束/光球缺失、动态 ID 越界或山顶第 ${d.targetGaugeCount} 号锁扣未开。点击下方按钮即可按官方锁扣顺序离线修补并自动验证。`,
         verdictHealthyTitle: '该存档的沙漠激光与山顶锁扣均正常，无需修复',
-        verdictHealthyDesc: (d) => `两段沙漠光束、折射光球均存在，山顶计数器已收录 ${d.gaugeActiveCount}/11 根激光，且 ${d.openLatchCount}/11 个盒锁扣已开启。若已满 11 根，请在山顶盒子下方楼梯处抬头看盒底画板。`,
+        verdictHealthyDesc: (d) => d.gaugeActiveCount >= 11
+          ? `两段沙漠光束、折射光球均存在，山顶计数器已收录 ${d.gaugeActiveCount}/11 根激光，且 ${d.openLatchCount}/11 个盒锁扣均已开启。请在山顶盒子下方楼梯处抬头看盒底画板。`
+          : `两段沙漠光束、折射光球均存在，山顶计数器已收录 ${d.gaugeActiveCount}/11 根激光，且对应的 ${d.openLatchCount}/11 个盒锁扣已正常开启，可放心继续游玩其余区域。`,
         verdictNotActiveTitle: '该存档尚未激活沙漠激光塔',
         verdictNotActiveDesc: '沙漠激光塔 0x12fc 尚未进入已升起发射态（state = 6）。请先在游戏内完成沙漠地下谜题并乘升降台升起激光装置。',
-        verdictMirrorTitle: '未命中沙漠激光 Bug：你只需在小镇屋顶调准反射镜',
-        verdictMirrorDesc: '沙漠主光束（broken_laser）本身是正常的，但小镇屋顶反射镜（0x09fa3）尚未转向山顶，因此光束还没打到山顶。无需修改存档，直接回游戏去小镇屋顶旋转反射镜即可。',
-        schematicMirrorWait: '沙漠主光束正常，小镇反射镜尚未对准山顶（无需修改存档）',
+        verdictMirrorTitle: '沙漠激光实体正常，请去小镇屋顶操作反光板对准山顶',
+        verdictMirrorDesc: '沙漠光束与折射实体均已完好，只是小镇屋顶反光板（0x09fa3）尚未转向山顶，无需再修改存档。请直接回游戏去小镇屋顶操作一下反光板旋转面板（操作后反射光束就会实时跟随板面出现），转准山顶即可原生触发计数与开锁。',
+        schematicMirrorWait: '沙漠光束实体完好，去小镇屋顶操作反光板对准山顶即可原生开锁',
+        schematicFixedMirrorPending: '沙漠激光实体已修复：读档后去小镇屋顶操作一下反光板，后半段光束即会自动出现',
         chkTower: '1. 沙漠激光塔（0x12fc）与湖面灯笼',
         chkBeams: '2. 沙漠两段光束与折射光球',
-        chkMirror: '3. 小镇屋顶反射镜朝向（0x09fa3）',
+        chkMirror: '3. 小镇屋顶反光板朝向（0x09fa3）',
         chkGauge: '4. 山顶计数器（0x0981）与 11 个盒锁扣',
         tagOk: '正常',
         tagBroken: '需修复',
-        tagWarn: '需注意',
+        tagWarn: '需操作',
         tagWait: '未激活',
-        mirrorCheckbox: '同时将小镇屋顶反射镜（0x09fa3）自动对准山顶（若不勾选，建议先回游戏手动去小镇屋顶转准镜子再修）',
+        tagKeep: '保持原样',
         verifyTitle: '修复完成并通过全量二进制自检（已触发下载）',
         schematicFixed: (n) => `修复完成并校验通过：沙漠双段光束已恢复，山顶计数器 ${n}/11，对应锁扣已开启`,
         schematicNeeds: (g, l) => `检测到异常：山顶计数器 ${g}/11，盒锁扣已开 ${l}/11（缺失链路已标红）`,
@@ -2141,13 +2205,13 @@
         errGeneric: (m) => `解析或校验失败：${m}（未修改任何文件）。`
       },
       en: {
-        pageTitle: 'The Witness Desert Laser Save Fixer | Offline .witness_campaign Repair',
-        title: 'The Witness Desert Laser Save Fixer',
-        subtitle: 'Repairs missing Desert laser beams, stuck 10/11 Mountain Gauge, and locked underside box latch',
+        pageTitle: 'The Witness Missing Desert Laser Save Fixer | Offline .witness_campaign Repair',
+        title: 'The Witness Missing Desert Laser Save Fixer',
+        subtitle: 'Repairs missing Desert laser beams, stuck Mountain Gauge counter, and locked summit box latches (any progress 1–11 lasers)',
         localBadge: '100% local in-browser · Never uploaded',
-        schematicStandby: 'Load a .witness_campaign file to inspect the Desert → Town Mirror → Mountain circuit',
+        schematicStandby: 'Load a .witness_campaign file to inspect the Desert → Town Reflector → Mountain circuit',
         svgDesert: 'Desert Laser',
-        svgMirror: 'Town Mirror',
+        svgMirror: 'Town Reflector',
         svgGauge: 'Mountain Gauge',
         svgTop7: 'Top 7 Latches',
         svgBot4: 'Bottom 4 Latches',
@@ -2162,12 +2226,12 @@
         repairedAgainBtn: 'Download repaired save again',
         resetBtn: 'Load another save',
         guideHeading: 'Usage guide & troubleshooting',
-        footerText: 'Single-file offline tool · Built for The Witness PC v18 saves · Always back up your save first',
+        footerText: 'Single-file offline tool · Built for The Witness PC v18 saves · Supports 1–11 lasers · Always back up first',
         faq1Title: 'Check first: Is this a real bug or intended puzzle logic?',
         faq1Body: `<ul>
-          <li>There are <strong>11 lasers total</strong> (not 12): 7 open the top latches, all 11 open the 4 underside latches.</li>
-          <li>The Desert laser does <strong>not</strong> point straight at the Mountain by default—it hits a reflector on a Town rooftop that you must aim toward the Mountain first.</li>
-          <li>You hit this exact bug if: <strong>the Desert tower is raised & open + all 11 lake lanterns are lit + no Desert beam is visible + 1 latch on the Mountain box underside stays shut</strong>.</li>
+          <li>There are <strong>11 lasers total</strong> (not 12): the first 7 open the top latches into the Mountain, and all 11 open the 4 underside latches.</li>
+          <li><strong>Works at any progress (1–11 lasers)</strong>: whether Desert is your 1st or 11th laser, if the Desert tower is raised & open yet <strong>no beam is visible</strong> (or the Town reflector is aimed at the Mountain but the Gauge skipped Desert), this tool fixes it.</li>
+          <li>The Desert laser aims at the <strong>Town rooftop reflector</strong> by default, not directly at the Mountain. If you haven't aimed the reflector yet, this tool <strong>will not rotate it or touch the Mountain</strong>—after loading, interact with the reflector panel once so the bounced beam appears, then aim it at the Mountain to unlock the latch natively.</li>
         </ul>`,
         faq2Title: 'How to install the repaired save safely (Steam Cloud & Load Game)',
         faq2Body: `<ol>
@@ -2175,15 +2239,15 @@
           <li>In Steam, right-click The Witness → Properties → General → <strong>disable Steam Cloud</strong>, and make sure the game is closed.</li>
           <li>Replace the matching <code>.witness_campaign</code> in <code>%APPDATA%\\The Witness</code> with the downloaded file (<strong>keep the exact original filename</strong> and matching <code>.png</code>).</li>
           <li>Launch the game and open <strong>Load a Game</strong>, manually selecting that exact timestamp slot (<strong>do not click Continue</strong> if newer autosaves exist).</li>
-          <li>Once you confirm the beams and bottom latch work, walk around to trigger a fresh autosave, exit, and re-enable Steam Cloud (choose <strong>Upload local files</strong> if prompted).</li>
+          <li>Verify the beams (if the Town reflector wasn't aimed yet, interact with its rooftop control panel once so the bounced beam appears and aim it at the Mountain), walk around to trigger a fresh autosave, exit, and re-enable Steam Cloud (choose <strong>Upload local files</strong> if prompted).</li>
         </ol>`,
         faq3Title: 'Technical details: What exact bytes does this tool change?',
         faq3Body: `<p>PC v18 <code>.witness_campaign</code> files are uncompressed binary streams with no checksum. All other entities, progress, and variables remain bit-for-bit identical:</p>
         <ul>
-          <li>Selects 4 unused IDs from 234 engine-verified dynamic IDs (<code>0x1e461–0x1fbc9</code>, avoiding static world ID ranges like <code>0x22xxx</code>), preferring <code>0x1e9cd–0x1e9d0</code>.</li>
-          <li>Updates dangling references on Desert Laser <code>0x12fc</code> and inserts the 3 missing self-contained entities: <code>broken_laser</code>, <code>broken_laser_bounce</code>, and <code>broken_laser_sphere</code>.</li>
-          <li>Registers the bounced beam in Mountain <code>Gauge 0x0981</code> and sets the matching latch slot to <code>1.0</code>.</li>
-          <li>Finds the closed Mountain box latch (<code>obj_panels_End_top_LDoor_open</code>, typically <code>0x289dd</code>), adds its open <code>Door</code> record, and sets its animation to completed.</li>
+          <li>Selects 4 unused IDs from 234 engine-verified dynamic IDs (<code>0x1e461–0x1fbc9</code>, verified 0 collisions against official <code>save.entities</code>), preferring <code>0x1e9cd–0x1e9d0</code>.</li>
+          <li>Fixes dangling references on Desert Laser <code>0x12fc</code> and inserts the 3 missing self-contained entities: <code>broken_laser</code>, <code>broken_laser_bounce</code>, and <code>broken_laser_sphere</code>.</li>
+          <li><strong>When Town reflector (<code>0x09fa3</code>) is already aimed at the Mountain</strong>: registers the bounced beam in <code>Gauge 0x0981</code> and unlocks the exact missing latch in official <code>progress_panel_door1..11</code> order (patching or appending its completed <code>obj_panels_End_top_LDoor_open</code> animation).</li>
+          <li><strong>When Town reflector is NOT aimed at the Mountain yet</strong>: leaves <code>0x09fa3</code>, Mountain Gauge, and all latches untouched, anchoring the bounce beam cleanly at the reflector surface until you rotate the reflector panel in-game.</li>
           <li>Automatically re-parses the patched buffer from byte <code>0</code> to <code>EOF</code> before download; any check failure aborts download.</li>
         </ul>`,
         metaFile: 'File name',
@@ -2194,23 +2258,28 @@
         parseFull: 'Full strict (0→EOF)',
         parsePrefix: 'Prefix-strict safe',
         verdictNeedsTitle: 'Desert laser bug detected — ready to repair',
-        verdictNeedsDesc: (d) => `Desert Laser 0x12fc is active, but missing beam/sphere entities, out-of-range IDs, or closed latch #${d.targetGaugeCount} were detected. Click below to generate a self-verified fix.`,
+        verdictNeedsDesc: (d) => d.repairMode === 'beams_only_mirror_unaligned'
+          ? 'Desert Laser 0x12fc is active, but missing beam/sphere entities or out-of-range IDs were detected. Because the Town rooftop reflector is not aimed at the Mountain yet, this repair restores the Desert laser entities only without rotating the reflector or touching the Mountain. After loading, interact with the reflector control panel once so the bounced beam appears, then aim it at the Mountain to unlock the latch natively.'
+          : `Desert Laser 0x12fc is active and the Town reflector is aimed at the Mountain, but missing entities, out-of-range IDs, or closed latch #${d.targetGaugeCount} were detected. Click below to generate a self-verified fix in official latch order.`,
         verdictHealthyTitle: 'Desert laser & Mountain box latches look healthy',
-        verdictHealthyDesc: (d) => `Both Desert beams and refraction sphere exist, Mountain Gauge has ${d.gaugeActiveCount}/11 lasers, and ${d.openLatchCount}/11 latches are open. Walk down the summit stairs and look up at the underside of the box.`,
+        verdictHealthyDesc: (d) => d.gaugeActiveCount >= 11
+          ? `Both Desert beams and refraction sphere exist, Mountain Gauge has ${d.gaugeActiveCount}/11 lasers, and all ${d.openLatchCount}/11 latches are open. Walk down the summit stairs and look up at the underside of the box.`
+          : `Both Desert beams and refraction sphere exist, Mountain Gauge has ${d.gaugeActiveCount}/11 lasers, and the matching ${d.openLatchCount}/11 latches are open. You are all set to continue exploring.`,
         verdictNotActiveTitle: 'Desert laser tower is not activated yet',
         verdictNotActiveDesc: 'Desert Laser 0x12fc is not yet in raised/firing state (state 6). Complete the Desert Ruins underground puzzles and raise the elevator first.',
-        verdictMirrorTitle: 'Not the Desert Laser Bug — aim the Town rooftop mirror first',
-        verdictMirrorDesc: 'Your primary Desert beam (broken_laser) is intact, but the Town rooftop mirror (0x09fa3) is not rotated toward the Mountain yet. No save edit is needed—simply rotate the mirror in-game.',
-        schematicMirrorWait: 'Primary Desert beam is intact; Town rooftop mirror is not yet aimed at the Mountain',
+        verdictMirrorTitle: 'Desert laser entities are healthy — rotate the Town reflector toward the Mountain',
+        verdictMirrorDesc: 'All 3 Desert laser entities are present and valid, but the Town rooftop reflector (0x09fa3) is not aimed at the Mountain yet. No further save edit is needed: interact with the Town rooftop reflector panel once so the bounced beam appears and follows the mirror, then aim it at the Mountain to unlock the latch natively.',
+        schematicMirrorWait: 'Desert laser entities intact — operate the Town reflector panel to aim it at the Mountain',
+        schematicFixedMirrorPending: 'Desert entities restored: load the save and interact with the Town reflector panel once for the bounced beam to appear',
         chkTower: '1. Desert Laser (0x12fc) & Lake Lanterns',
         chkBeams: '2. Desert Beams & Refraction Sphere',
-        chkMirror: '3. Town Rooftop Mirror Angle (0x09fa3)',
+        chkMirror: '3. Town Rooftop Reflector Angle (0x09fa3)',
         chkGauge: '4. Mountain Gauge (0x0981) & 11 Box Latches',
         tagOk: 'Healthy',
         tagBroken: 'Needs fix',
-        tagWarn: 'Notice',
+        tagWarn: 'Rotate in-game',
         tagWait: 'Inactive',
-        mirrorCheckbox: 'Also rotate Town rooftop mirror (0x09fa3) to aim at the Mountain (leave unchecked if you prefer aiming it in-game first)',
+        tagKeep: 'Untouched',
         verifyTitle: 'Repaired & passed full binary self-verification (download started)',
         schematicFixed: (n) => `Verified fix: both Desert beams restored, Mountain Gauge ${n}/11, latch unlocked`,
         schematicNeeds: (g, l) => `Broken link found: Mountain Gauge ${g}/11, box latches open ${l}/11 (missing links highlighted)`,
@@ -2294,18 +2363,24 @@
       const b1Ok = diag.beam1Exists && !diag.outOfRangeIds;
       const b2Ok = diag.beam2Exists && !diag.outOfRangeIds;
       const sphOk = diag.sphereExists && !diag.outOfRangeIds;
+      const mirrorPending = diag.desertActive && !diag.mirrorAligned;
 
       $('svg-desert').dataset.state = diag.desertActive ? 'ok' : 'idle';
       $('svg-beam1').dataset.state = !diag.desertActive ? 'idle' : (b1Ok ? 'ok' : 'broken');
       $('svg-mirror').dataset.state = !diag.desertActive ? 'idle' : (diag.mirrorAligned ? 'ok' : 'warn');
       $('svg-sphere').dataset.state = !diag.desertActive ? 'idle' : (sphOk ? 'ok' : 'broken');
-      $('svg-beam2').dataset.state = !diag.desertActive ? 'idle' : (b2Ok ? 'ok' : 'broken');
+      $('svg-beam2').dataset.state = !diag.desertActive
+        ? 'idle'
+        : (mirrorPending ? (b2Ok ? 'idle' : 'broken') : (b2Ok ? 'ok' : 'broken'));
 
-      const gaugeOk = diag.desertRegisteredInGauge && diag.gaugeActiveCount >= 11;
-      $('svg-gauge').dataset.state = !diag.desertActive ? 'idle' : (diag.desertRegisteredInGauge ? 'ok' : 'broken');
-      $('svg-gauge-link').dataset.state = !diag.desertActive ? 'idle' : (diag.latchesToOpen.length === 0 ? 'ok' : 'broken');
+      $('svg-gauge').dataset.state = !diag.desertActive
+        ? 'idle'
+        : (mirrorPending ? 'idle' : (diag.desertRegisteredInGauge ? 'ok' : 'broken'));
+      $('svg-gauge-link').dataset.state = !diag.desertActive
+        ? 'idle'
+        : (mirrorPending ? 'idle' : (diag.latchesToOpen.length === 0 ? 'ok' : 'broken'));
       $('svg-gauge-count').textContent = `${diag.gaugeActiveCount}/11`;
-      $('svg-gauge-count').setAttribute('fill', diag.desertRegisteredInGauge ? '#15222e' : '#dce6ee');
+      $('svg-gauge-count').setAttribute('fill', (!mirrorPending && diag.desertRegisteredInGauge) ? '#15222e' : '#dce6ee');
 
       const latchMap = new Map(diag.latches.map(l => ['0x' + l.eid.toString(16), l.isOpen]));
       document.querySelectorAll('.svg-latch').forEach(el => {
@@ -2315,7 +2390,9 @@
 
       $('circuit-latch-summary').textContent = t('latchSummary', diag.openLatchCount);
       if (isPostRepair) {
-        $('circuit-state-text').textContent = t('schematicFixed', diag.gaugeActiveCount);
+        $('circuit-state-text').textContent = diag.mirrorAligned
+          ? t('schematicFixed', diag.gaugeActiveCount)
+          : t('schematicFixedMirrorPending');
       } else if (diag.verdict === 'DESERT_NOT_ACTIVATED') {
         $('circuit-state-text').textContent = t('schematicInactive');
       } else if (diag.verdict === 'MIRROR_NOT_ALIGNED') {
@@ -2415,23 +2492,28 @@
         tone: d.mirrorAligned ? 'ok' : 'warn',
         tag: d.mirrorAligned ? t('tagOk') : t('tagWarn'),
         detail: d.mirrorAligned
-          ? (isZh ? `小镇屋顶反射镜已对准山顶（0x09fa3 = ${d.mirrorOpenVal.toFixed(4)}）` : `Town mirror is already aimed at the Mountain (0x09fa3 = ${d.mirrorOpenVal.toFixed(4)})`)
+          ? (isZh ? `小镇屋顶反光板已对准山顶（0x09fa3 = ${d.mirrorOpenVal.toFixed(4)}）` : `Town rooftop reflector is already aimed at the Mountain (0x09fa3 = ${d.mirrorOpenVal.toFixed(4)})`)
           : (isZh
-            ? `反射镜当前角度为 ${d.mirrorOpenVal !== null ? d.mirrorOpenVal.toFixed(4) : '默认初始角度'}（山顶对齐值为 0.5833），可先回游戏调准或勾选下方自动对准`
-            : `Mirror angle is ${d.mirrorOpenVal !== null ? d.mirrorOpenVal.toFixed(4) : 'default'} (Mountain alignment is 0.5833); aim it in-game first or enable auto-align below`)
+            ? `反光板当前为 ${d.mirrorOpenVal !== null ? d.mirrorOpenVal.toFixed(4) : '默认初始角度'}（对准山顶为 0.5833）；本工具不代转镜子，读档后请去小镇屋顶操作一下反光板面板，后半段反射光束会自动出现`
+            : `Reflector angle is ${d.mirrorOpenVal !== null ? d.mirrorOpenVal.toFixed(4) : 'default'} (Mountain alignment is 0.5833); this tool does not auto-rotate it—interact with the rooftop reflector panel in-game so the bounced beam appears`)
       });
 
       // 4. Gauge + 11 latches
+      const mirrorUnalignedSkip = d.desertActive && !d.mirrorAligned;
       const gaugeAndLatchesOk = d.desertRegisteredInGauge && d.latchesToOpen.length === 0;
       const closedHex = d.closedLatches.map(x => hexId(x.eid)).join(', ');
       const toOpenHex = d.latchesToOpen.map(x => hexId(x.eid)).join(', ');
       checks.push({
         name: t('chkGauge'),
-        tone: !d.desertActive ? 'warn' : (gaugeAndLatchesOk ? 'ok' : 'error'),
-        tag: !d.desertActive ? t('tagWait') : (gaugeAndLatchesOk ? t('tagOk') : t('tagBroken')),
-        detail: isZh
-          ? `山顶计数器当前登记 ${d.gaugeActiveCount} / 11 根激光；盒锁扣已开 ${d.openLatchCount} / 11${d.latchesToOpen.length > 0 ? `；本次将补开锁扣：${toOpenHex}` : (closedHex ? `（其余未开锁扣：${closedHex}）` : '（全部 11 个锁扣均已开启）')}`
-          : `Mountain Gauge lists ${d.gaugeActiveCount} / 11 lasers; box latches open: ${d.openLatchCount} / 11${d.latchesToOpen.length > 0 ? `; will unlock: ${toOpenHex}` : (closedHex ? ` (remaining closed: ${closedHex})` : ' (all 11 latches open)')}`
+        tone: !d.desertActive ? 'warn' : (mirrorUnalignedSkip ? 'ok' : (gaugeAndLatchesOk ? 'ok' : 'error')),
+        tag: !d.desertActive ? t('tagWait') : (mirrorUnalignedSkip ? t('tagKeep') : (gaugeAndLatchesOk ? t('tagOk') : t('tagBroken'))),
+        detail: mirrorUnalignedSkip
+          ? (isZh
+            ? `山顶计数器当前 ${d.gaugeActiveCount} / 11，盒锁扣已开 ${d.openLatchCount} / 11；因小镇反光板尚未对准山顶，本次不改动山顶，待你在游戏内转准反光板后由引擎原生计数并开锁`
+            : `Mountain Gauge is ${d.gaugeActiveCount} / 11 with ${d.openLatchCount} / 11 latches open; left untouched because the Town reflector is not aimed at the Mountain yet—aiming it in-game will natively unlock the next latch`)
+          : (isZh
+            ? `山顶计数器当前登记 ${d.gaugeActiveCount} / 11 根激光；盒锁扣已开 ${d.openLatchCount} / 11${d.latchesToOpen.length > 0 ? `；本次将按官方顺序补开第 ${d.targetGaugeCount} 锁扣：${toOpenHex}` : (closedHex ? `（其余未开锁扣：${closedHex}）` : '（全部 11 个锁扣均已开启）')}`
+            : `Mountain Gauge lists ${d.gaugeActiveCount} / 11 lasers; box latches open: ${d.openLatchCount} / 11${d.latchesToOpen.length > 0 ? `; will unlock official latch #${d.targetGaugeCount}: ${toOpenHex}` : (closedHex ? ` (remaining closed: ${closedHex})` : ' (all 11 latches open)')}`)
       });
 
       const cl = $('check-list');
@@ -2452,11 +2534,6 @@
         li.append(nm, st, dt);
         cl.append(li);
       }
-
-      // Optional mirror alignment checkbox (default ON when fixing a bugged save whose mirror isn't aimed yet)
-      const showMirrorOpt = d.verdict === 'NEEDS_REPAIR' && !d.mirrorAligned;
-      $('mirror-option-box').hidden = !showMirrorOpt;
-      $('lbl-align-mirror').textContent = t('mirrorCheckbox');
 
       const btnRepair = $('btn-repair');
       btnRepair.disabled = d.verdict !== 'NEEDS_REPAIR';
@@ -2484,12 +2561,12 @@
             : `Updated Mountain Gauge 0x0981: ${act.count} / 11 lasers (including ${hexId(act.beam2Id)})`);
         } else if (act.type === 'latches') {
           lines.push(isZh
-            ? `已补开山顶盒锁扣 Door 与动画：${act.ids.map(hexId).join(', ')}（动画已置为 1.0667 / 1.0667）`
-            : `Unlocked Mountain box latch Door & animation: ${act.ids.map(hexId).join(', ')}`);
-        } else if (act.type === 'mirror_align') {
+            ? `已按官方顺序补开山顶盒锁扣 Door 与动画：${act.ids.map(hexId).join(', ')}（动画已置为 1.0667 / 1.0667）`
+            : `Unlocked official Mountain box latch Door & animation: ${act.ids.map(hexId).join(', ')}`);
+        } else if (act.type === 'mirror_manual_notice') {
           lines.push(isZh
-            ? '已同步旋转小镇屋顶反射镜（0x09fa3）至对准山顶角度'
-            : 'Rotated Town rooftop mirror (0x09fa3) to aim at the Mountain');
+            ? '【下一步必看】本次未改动小镇反光板与山顶锁扣。读档后沙漠光束会先打到小镇屋顶反光板并停在板面；去操作一下反光板旋转面板，后半段反射光束就会自动出现，转准山顶即可原生触发计数与开锁。'
+            : '[Next Step] Town reflector and Mountain latches were left untouched. After loading, the Desert beam stops at the Town rooftop reflector until you interact with its control panel—rotate it once for the bounced beam to appear, then aim it at the Mountain to unlock the latch natively.');
         }
       }
 
@@ -2532,7 +2609,6 @@
       clearError();
       lastRepairResult = null;
       $('verify-box').hidden = true;
-      $('chk-align-mirror').checked = false;
 
       try {
         const buf = await file.arrayBuffer();
@@ -2543,7 +2619,6 @@
         currentFile = file;
         currentParsed = parsed;
         currentDiag = diag;
-        $('chk-align-mirror').checked = (diag.verdict === 'NEEDS_REPAIR' && !diag.mirrorAligned);
 
         renderDiagnosis();
         announce($('verdict-title').textContent);
@@ -2617,9 +2692,7 @@
       if (!currentParsed || !currentDiag) return;
       clearError();
       try {
-        const res = repairSave(currentParsed, currentDiag, {
-          alignMirror: $('chk-align-mirror').checked
-        });
+        const res = repairSave(currentParsed, currentDiag);
         lastRepairResult = res;
         renderVerification(res);
         updateSchematic(res.verify.reDiag, true);

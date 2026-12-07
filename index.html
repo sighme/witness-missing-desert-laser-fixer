@@ -1,0 +1,2651 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>The Witness 沙漠激光存档修复工具 | Desert Laser Save Fixer</title>
+  <style>
+    @layer base, components, utilities;
+
+    @layer base {
+      :root {
+        /* Palette grounded in The Witness: Coastal Travertine, Puzzle Panel Slate, Laser Gold, Island Teal */
+        --stone-bg: #f7f8f5;
+        --stone-surface: #ffffff;
+        --stone-subtle: #edf1ef;
+        --stone-border: #d3dbe0;
+        --stone-border-strong: #9fb0bc;
+
+        --panel-bg: #15222e;
+        --panel-grid: #243748;
+        --panel-muted: #51687c;
+        --panel-text: #dce6ee;
+
+        --ink-primary: #141f29;
+        --ink-secondary: #475866;
+
+        --laser-gold: #f5c71a;
+        --laser-gold-glow: rgba(245, 199, 26, 0.42);
+        --laser-ochre: #8c6200;
+
+        --action-teal: #0e5e73;
+        --action-teal-hover: #0a495a;
+        --action-teal-soft: #e6f2f5;
+
+        --ok-fg: #146c43;
+        --ok-bg: #e8f5ee;
+        --ok-border: #a7d9be;
+
+        --warn-fg: #8a5600;
+        --warn-bg: #fdf5e4;
+        --warn-border: #e6c67e;
+
+        --err-fg: #a62b1c;
+        --err-bg: #fcedea;
+        --err-border: #e5aba3;
+
+        --font-sans: 'Segoe UI Variable Display', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei UI', system-ui, -apple-system, sans-serif;
+        --font-mono: 'Cascadia Code', 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Consolas, monospace;
+
+        --radius-sm: 6px;
+        --radius-md: 10px;
+        --radius-lg: 14px;
+        --measure: 54rem;
+      }
+
+      html {
+        color-scheme: light;
+        background-color: var(--stone-bg);
+        color: var(--ink-primary);
+        font-family: var(--font-sans);
+        line-height: 1.65;
+        -webkit-text-size-adjust: 100%;
+      }
+
+      body {
+        margin: 0;
+        min-block-size: 100dvh;
+        display: flex;
+        flex-direction: column;
+      }
+
+      h1, h2, h3, p, ul, ol, figure, dl, dd {
+        margin: 0;
+      }
+
+      h1, h2, h3 {
+        line-height: 1.25;
+        letter-spacing: -0.015em;
+        font-weight: 650;
+      }
+
+      code, pre {
+        font-family: var(--font-mono);
+      }
+
+      code {
+        font-size: 0.9em;
+        background: var(--stone-subtle);
+        padding: 0.1em 0.35em;
+        border-radius: 4px;
+      }
+
+      button, input {
+        font: inherit;
+        color: inherit;
+      }
+
+      :where(a:any-link, button, summary, input, [tabindex="0"]):focus-visible {
+        outline: 3px solid var(--action-teal);
+        outline-offset: 2px;
+      }
+    }
+
+    @layer components {
+      .site-header {
+        border-block-end: 1px solid var(--stone-border);
+        background: var(--stone-surface);
+      }
+
+      .header-inner {
+        max-inline-size: var(--measure);
+        margin-inline: auto;
+        padding: 1.1rem 1.25rem;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem 1.25rem;
+      }
+
+      .brand-block {
+        display: flex;
+        flex-direction: column;
+        gap: 0.2rem;
+      }
+
+      .brand-block h1 {
+        font-size: clamp(1.25rem, 1.05rem + 0.9vw, 1.65rem);
+      }
+
+      .brand-sub {
+        font-size: 0.92rem;
+        color: var(--ink-secondary);
+      }
+
+      .header-controls {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+      }
+
+      .local-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        font-size: 0.84rem;
+        font-weight: 500;
+        color: var(--ok-fg);
+        background: var(--ok-bg);
+        border: 1px solid var(--ok-border);
+        border-radius: 999px;
+        padding: 0.25rem 0.75rem;
+      }
+
+      .local-pill::before {
+        content: "";
+        inline-size: 0.5rem;
+        block-size: 0.5rem;
+        border-radius: 50%;
+        background: currentColor;
+      }
+
+      .lang-toggle {
+        display: inline-flex;
+        border: 1px solid var(--stone-border);
+        border-radius: var(--radius-sm);
+        background: var(--stone-bg);
+        padding: 2px;
+      }
+
+      .lang-toggle button {
+        border: 0;
+        background: transparent;
+        padding: 0.3rem 0.65rem;
+        min-block-size: 2rem;
+        font-size: 0.85rem;
+        font-weight: 550;
+        border-radius: 4px;
+        cursor: pointer;
+        color: var(--ink-secondary);
+      }
+
+      .lang-toggle button[aria-pressed="true"] {
+        background: var(--stone-surface);
+        color: var(--ink-primary);
+        box-shadow: 0 1px 2px rgba(20, 31, 41, 0.08);
+      }
+
+      .main-shell {
+        flex: 1;
+        inline-size: 100%;
+        max-inline-size: var(--measure);
+        margin-inline: auto;
+        padding: 1.75rem 1.25rem 3.5rem;
+        display: flex;
+        flex-direction: column;
+        gap: 1.5rem;
+        box-sizing: border-box;
+      }
+
+      /* Centerpiece Witness Puzzle Panel Schematic */
+      .circuit-figure {
+        background: var(--panel-bg);
+        border-radius: var(--radius-lg);
+        border: 1px solid #26394a;
+        overflow: hidden;
+        color: var(--panel-text);
+      }
+
+      .circuit-svg-wrap {
+        padding: 1.25rem 1.25rem 0.75rem;
+      }
+
+      .circuit-svg {
+        display: block;
+        inline-size: 100%;
+        block-size: auto;
+      }
+
+      .circuit-caption {
+        padding: 0.75rem 1.25rem 1rem;
+        border-block-start: 1px solid var(--panel-grid);
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: 0.5rem 1rem;
+        font-size: 0.88rem;
+        color: #b7c7d6;
+      }
+
+      .circuit-state-text {
+        font-weight: 550;
+        color: var(--panel-text);
+      }
+
+      /* SVG state transitions */
+      .svg-beam {
+        stroke-linecap: round;
+        fill: none;
+      }
+
+      .svg-beam[data-state="idle"] {
+        stroke: #3b5266;
+        stroke-dasharray: 6 6;
+      }
+
+      .svg-beam[data-state="broken"] {
+        stroke: #e05a47;
+        stroke-dasharray: 8 7;
+      }
+
+      .svg-beam[data-state="ok"] {
+        stroke: var(--laser-gold);
+        stroke-dasharray: none;
+        filter: drop-shadow(0 0 5px var(--laser-gold-glow));
+      }
+
+      .svg-node[data-state="idle"] {
+        fill: #243748;
+        stroke: #5c768c;
+      }
+
+      .svg-node[data-state="broken"] {
+        fill: #451c17;
+        stroke: #e05a47;
+      }
+
+      .svg-node[data-state="warn"] {
+        fill: #47330c;
+        stroke: #ebb035;
+      }
+
+      .svg-node[data-state="ok"] {
+        fill: var(--laser-gold);
+        stroke: #fff3b0;
+      }
+
+      .svg-latch[data-state="idle"] {
+        fill: #2c4154;
+        stroke: #4e687e;
+      }
+
+      .svg-latch[data-state="closed"] {
+        fill: #61251d;
+        stroke: #eb6654;
+      }
+
+      .svg-latch[data-state="open"] {
+        fill: var(--laser-gold);
+        stroke: #fff1a8;
+      }
+
+      @media (prefers-reduced-motion: no-preference) {
+        .svg-beam, .svg-node, .svg-latch {
+          transition: stroke 0.25s ease, fill 0.25s ease, opacity 0.25s ease;
+        }
+      }
+
+      /* Drop Zone */
+      .drop-zone {
+        position: relative;
+        background: var(--stone-surface);
+        border: 2px dashed var(--stone-border-strong);
+        border-radius: var(--radius-md);
+        padding: 1.75rem 1.5rem;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.75rem;
+      }
+
+      .drop-zone[data-drag="active"] {
+        border-color: var(--action-teal);
+        background: var(--action-teal-soft);
+      }
+
+      .drop-zone-row {
+        inline-size: 100%;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+      }
+
+      .drop-copy {
+        display: flex;
+        flex-direction: column;
+        gap: 0.25rem;
+        max-inline-size: 56ch;
+      }
+
+      .drop-title {
+        font-size: 1.05rem;
+        font-weight: 600;
+      }
+
+      .drop-hint {
+        font-size: 0.9rem;
+        color: var(--ink-secondary);
+      }
+
+      .file-picker-label {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        min-block-size: 2.6rem;
+        padding: 0.5rem 1.15rem;
+        border-radius: var(--radius-sm);
+        background: var(--action-teal);
+        color: #ffffff;
+        font-weight: 600;
+        font-size: 0.95rem;
+        cursor: pointer;
+        user-select: none;
+      }
+
+      .file-picker-label:hover {
+        background: var(--action-teal-hover);
+      }
+
+      .drop-zone:has(#save-file-input:focus-visible) .file-picker-label {
+        outline: 3px solid var(--action-teal);
+        outline-offset: 3px;
+      }
+
+      .save-path-note {
+        font-size: 0.86rem;
+        color: var(--ink-secondary);
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.4rem 0.6rem;
+      }
+
+      .copy-path-btn {
+        border: 1px solid var(--stone-border);
+        background: var(--stone-bg);
+        border-radius: 4px;
+        padding: 0.15rem 0.55rem;
+        min-block-size: 1.75rem;
+        font-size: 0.8rem;
+        font-weight: 550;
+        cursor: pointer;
+        color: var(--ink-primary);
+      }
+
+      .copy-path-btn:hover:not(:disabled) {
+        border-color: var(--stone-border-strong);
+        background: var(--stone-subtle);
+      }
+
+      /* Diagnostic & Result Panel */
+      .workbench-section {
+        background: var(--stone-surface);
+        border: 1px solid var(--stone-border);
+        border-radius: var(--radius-md);
+        padding: 1.35rem 1.5rem;
+        display: flex;
+        flex-direction: column;
+        gap: 1.15rem;
+      }
+
+      .verdict-banner {
+        padding: 0.9rem 1.05rem;
+        border-radius: var(--radius-sm);
+        border: 1px solid var(--stone-border);
+        display: flex;
+        flex-direction: column;
+        gap: 0.3rem;
+      }
+
+      .verdict-banner[data-tone="ok"] {
+        background: var(--ok-bg);
+        border-color: var(--ok-border);
+        color: var(--ok-fg);
+      }
+
+      .verdict-banner[data-tone="warn"] {
+        background: var(--warn-bg);
+        border-color: var(--warn-border);
+        color: var(--warn-fg);
+      }
+
+      .verdict-banner[data-tone="error"] {
+        background: var(--err-bg);
+        border-color: var(--err-border);
+        color: var(--err-fg);
+      }
+
+      .verdict-title {
+        font-size: 1.02rem;
+        font-weight: 650;
+      }
+
+      .verdict-desc {
+        font-size: 0.92rem;
+        color: var(--ink-primary);
+      }
+
+      .meta-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+        gap: 0.65rem 1rem;
+        padding: 0.85rem 1rem;
+        background: var(--stone-bg);
+        border-radius: var(--radius-sm);
+        border: 1px solid var(--stone-border);
+      }
+
+      .meta-item dt {
+        font-size: 0.8rem;
+        color: var(--ink-secondary);
+      }
+
+      .meta-item dd {
+        font-size: 0.94rem;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        overflow-wrap: anywhere;
+      }
+
+      .meta-item--file {
+        grid-column: 1 / -1;
+      }
+
+      .meta-item--file dd {
+        font-family: var(--font-mono);
+        font-size: 0.88rem;
+      }
+
+      .check-list {
+        list-style: none;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+      }
+
+      .check-row {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 0.35rem 1rem;
+        padding-block: 0.75rem;
+        align-items: start;
+      }
+
+      .check-row:not(:last-child) {
+        border-block-end: 1px solid var(--stone-subtle);
+      }
+
+      .check-name {
+        font-weight: 600;
+        font-size: 0.95rem;
+      }
+
+      .check-detail {
+        grid-column: 1 / -1;
+        font-size: 0.88rem;
+        color: var(--ink-secondary);
+      }
+
+      .status-tag {
+        display: inline-flex;
+        align-items: center;
+        font-size: 0.8rem;
+        font-weight: 600;
+        padding: 0.15rem 0.6rem;
+        border-radius: 999px;
+        border: 1px solid transparent;
+        white-space: nowrap;
+      }
+
+      .status-tag[data-tone="ok"] {
+        color: var(--ok-fg);
+        background: var(--ok-bg);
+        border-color: var(--ok-border);
+      }
+
+      .status-tag[data-tone="warn"] {
+        color: var(--warn-fg);
+        background: var(--warn-bg);
+        border-color: var(--warn-border);
+      }
+
+      .status-tag[data-tone="error"] {
+        color: var(--err-fg);
+        background: var(--err-bg);
+        border-color: var(--err-border);
+      }
+
+      .option-box {
+        padding: 0.85rem 1rem;
+        border-radius: var(--radius-sm);
+        background: var(--warn-bg);
+        border: 1px solid var(--warn-border);
+        display: flex;
+        align-items: flex-start;
+        gap: 0.65rem;
+        font-size: 0.9rem;
+      }
+
+      .option-box input[type="checkbox"] {
+        margin-block-start: 0.25rem;
+        inline-size: 1.05rem;
+        block-size: 1.05rem;
+        accent-color: var(--action-teal);
+        flex-shrink: 0;
+      }
+
+      .action-bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.75rem;
+      }
+
+      .btn-primary {
+        border: 0;
+        border-radius: var(--radius-sm);
+        background: var(--action-teal);
+        color: #ffffff;
+        padding: 0.62rem 1.3rem;
+        min-block-size: 2.65rem;
+        font-size: 0.96rem;
+        font-weight: 600;
+        cursor: pointer;
+      }
+
+      .btn-primary:hover:not(:disabled) {
+        background: var(--action-teal-hover);
+      }
+
+      .btn-primary:disabled {
+        background: #98aab5;
+        cursor: not-allowed;
+      }
+
+      .btn-secondary {
+        border: 1px solid var(--stone-border-strong);
+        border-radius: var(--radius-sm);
+        background: var(--stone-surface);
+        color: var(--ink-primary);
+        padding: 0.58rem 1.05rem;
+        min-block-size: 2.65rem;
+        font-size: 0.92rem;
+        font-weight: 550;
+        cursor: pointer;
+      }
+
+      .btn-secondary:hover:not(:disabled) {
+        background: var(--stone-subtle);
+      }
+
+      .verify-box {
+        background: var(--ok-bg);
+        border: 1px solid var(--ok-border);
+        border-radius: var(--radius-sm);
+        padding: 1rem 1.1rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.45rem;
+        font-size: 0.9rem;
+      }
+
+      .verify-box h3 {
+        font-size: 0.96rem;
+        color: var(--ok-fg);
+      }
+
+      .verify-box ul {
+        padding-inline-start: 1.25rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.25rem;
+      }
+
+      .error-box {
+        background: var(--err-bg);
+        border: 1px solid var(--err-border);
+        color: var(--err-fg);
+        border-radius: var(--radius-sm);
+        padding: 0.9rem 1.05rem;
+        font-size: 0.92rem;
+      }
+
+      /* Accordion / Guidance section per Modern Web Guidance */
+      .guide-accordion {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+      }
+
+      .guide-accordion h2 {
+        font-size: 1.08rem;
+        margin-block-end: 0.25rem;
+      }
+
+      .guide-accordion details {
+        background: var(--stone-surface);
+        border: 1px solid var(--stone-border);
+        border-radius: var(--radius-sm);
+        interpolate-size: allow-keywords;
+      }
+
+      .guide-accordion summary {
+        list-style: none;
+        display: flex;
+        align-items: center;
+        gap: 0.55rem;
+        padding: 0.8rem 1rem;
+        font-weight: 600;
+        font-size: 0.95rem;
+        cursor: pointer;
+        user-select: none;
+      }
+
+      .guide-accordion summary::-webkit-details-marker {
+        display: none;
+      }
+
+      .guide-accordion summary::before {
+        content: "";
+        inline-size: 1em;
+        block-size: 1em;
+        flex-shrink: 0;
+        background-color: var(--ink-secondary);
+        mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='black' d='M3.2 5.7a.75.75 0 0 1 1.06 0L8 9.44l3.74-3.74a.75.75 0 1 1 1.06 1.06l-4.27 4.27a.75.75 0 0 1-1.06 0L3.2 6.76a.75.75 0 0 1 0-1.06Z'/%3E%3C/svg%3E") no-repeat center / contain;
+        rotate: -90deg;
+      }
+
+      .guide-accordion details[open] > summary::before {
+        rotate: 0deg;
+      }
+
+      @media (prefers-reduced-motion: no-preference) {
+        .guide-accordion summary::before {
+          transition: rotate 0.2s ease;
+        }
+      }
+
+      .guide-accordion details::details-content {
+        overflow: clip;
+        contain: layout;
+      }
+
+      .guide-accordion details:not([open])::details-content {
+        block-size: 0;
+      }
+
+      @media (prefers-reduced-motion: no-preference) {
+        .guide-accordion details::details-content {
+          transition: block-size 0.25s ease, content-visibility 0.25s ease allow-discrete;
+        }
+      }
+
+      .details-body {
+        padding: 0 1.1rem 1rem 2.35rem;
+        font-size: 0.91rem;
+        color: var(--ink-secondary);
+        display: flex;
+        flex-direction: column;
+        gap: 0.55rem;
+        max-inline-size: 72ch;
+      }
+
+      .details-body ol, .details-body ul {
+        padding-inline-start: 1.25rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.35rem;
+      }
+
+      .details-body strong {
+        color: var(--ink-primary);
+      }
+
+      .site-footer {
+        border-block-start: 1px solid var(--stone-border);
+        padding: 1rem 1.25rem;
+        font-size: 0.84rem;
+        color: var(--ink-secondary);
+        text-align: center;
+      }
+    }
+
+    @layer utilities {
+      .visually-hidden:where(:not(:focus-within, :active)),
+      .sr-only {
+        position: absolute !important;
+        clip-path: inset(50%) !important;
+        overflow: hidden !important;
+        inline-size: 1px !important;
+        block-size: 1px !important;
+        margin: -1px !important;
+        padding: 0 !important;
+        border: 0 !important;
+        white-space: nowrap !important;
+      }
+
+      [hidden] {
+        display: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="brand-block">
+        <h1 data-i18n="title">The Witness 沙漠激光存档修复工具</h1>
+        <p class="brand-sub" data-i18n="subtitle">修复沙漠激光消失、山顶计数器卡在 10/11、盒底锁扣无法开启的存档 Bug</p>
+      </div>
+      <div class="header-controls">
+        <span class="local-pill" data-i18n="localBadge">纯本地离线处理，不上传存档</span>
+        <div class="lang-toggle" role="group" aria-label="Language">
+          <button type="button" id="btn-lang-zh" aria-pressed="true">中文</button>
+          <button type="button" id="btn-lang-en" aria-pressed="false">EN</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-shell" id="main-content">
+    <figure class="circuit-figure">
+      <div class="circuit-svg-wrap">
+        <svg class="circuit-svg" viewBox="0 0 820 190" role="img" aria-labelledby="svg-title svg-desc">
+          <title id="svg-title">Desert laser to mountain summit circuit schematic</title>
+          <desc id="svg-desc">Schematic showing Desert Laser 0x12fc, Beam 1 broken_laser, Town Mirror 0x09fa3, Beam 2 broken_laser_bounce, Mountain Gauge 0x0981, and the 11 mountain top box latches.</desc>
+
+          <!-- Subtle Witness puzzle grid backdrop -->
+          <g stroke="#1f3142" stroke-width="1" aria-hidden="true">
+            <line x1="20" y1="32" x2="800" y2="32"/>
+            <line x1="20" y1="92" x2="800" y2="92"/>
+            <line x1="20" y1="152" x2="800" y2="152"/>
+            <line x1="110" y1="18" x2="110" y2="168"/>
+            <line x1="330" y1="18" x2="330" y2="168"/>
+            <line x1="560" y1="18" x2="560" y2="168"/>
+            <line x1="740" y1="18" x2="740" y2="168"/>
+          </g>
+
+          <!-- Beam 1: Desert -> Town Mirror -->
+          <line id="svg-beam1" class="svg-beam" data-state="idle" x1="128" y1="92" x2="312" y2="92" stroke-width="7"/>
+          <!-- Beam 2: Town Mirror -> Mountain Gauge -->
+          <line id="svg-beam2" class="svg-beam" data-state="idle" x1="348" y1="92" x2="540" y2="92" stroke-width="7"/>
+          <!-- Link Gauge -> 11 Latches -->
+          <line id="svg-gauge-link" class="svg-beam" data-state="idle" x1="580" y1="92" x2="646" y2="92" stroke-width="4"/>
+
+          <!-- Node 1: Desert Laser (Witness start-circle motif) -->
+          <circle id="svg-desert" class="svg-node" data-state="idle" cx="110" cy="92" r="18" stroke-width="3"/>
+          <text x="110" y="135" text-anchor="middle" fill="#dce6ee" font-size="13" font-weight="600" id="svg-lbl-desert">沙漠激光塔</text>
+          <text x="110" y="153" text-anchor="middle" fill="#8ca2b5" font-size="11" font-family="monospace">0x12fc</text>
+
+          <!-- Beam 1 label -->
+          <text x="220" y="75" text-anchor="middle" fill="#9fb4c7" font-size="11" font-family="monospace">broken_laser</text>
+
+          <!-- Node 2: Town Mirror (angled reflector diamond + refraction sphere) -->
+          <polygon id="svg-mirror" class="svg-node" data-state="idle" points="330,72 350,92 330,112 310,92" stroke-width="3"/>
+          <circle id="svg-sphere" class="svg-node" data-state="idle" cx="330" cy="92" r="5" stroke-width="1.5"/>
+          <text x="330" y="135" text-anchor="middle" fill="#dce6ee" font-size="13" font-weight="600" id="svg-lbl-mirror">小镇反射镜</text>
+          <text x="330" y="153" text-anchor="middle" fill="#8ca2b5" font-size="11" font-family="monospace">0x09fa3</text>
+
+          <!-- Beam 2 label -->
+          <text x="445" y="75" text-anchor="middle" fill="#9fb4c7" font-size="11" font-family="monospace">broken_laser_bounce</text>
+
+          <!-- Node 3: Mountain Gauge 0x0981 -->
+          <rect id="svg-gauge" class="svg-node" data-state="idle" x="542" y="74" width="36" height="36" rx="6" stroke-width="3"/>
+          <text id="svg-gauge-count" x="560" y="97" text-anchor="middle" fill="#15222e" font-size="12" font-weight="700" font-family="monospace">--</text>
+          <text x="560" y="135" text-anchor="middle" fill="#dce6ee" font-size="13" font-weight="600" id="svg-lbl-gauge">山顶计数器</text>
+          <text x="560" y="153" text-anchor="middle" fill="#8ca2b5" font-size="11" font-family="monospace">0x0981</text>
+
+          <!-- Node 4: Mountain Box 11 Latches (7 top + 4 bottom) -->
+          <rect x="646" y="54" width="144" height="76" rx="8" fill="#1c2d3d" stroke="#3c5469" stroke-width="2"/>
+          <text x="718" y="44" text-anchor="middle" fill="#9fb4c7" font-size="11" id="svg-lbl-top7">顶面 7 锁扣</text>
+          <text x="718" y="148" text-anchor="middle" fill="#dce6ee" font-size="12" font-weight="600" id="svg-lbl-bot4">底面 4 锁扣</text>
+          <g id="svg-latches-group">
+            <!-- 7 Top Latches -->
+            <rect class="svg-latch" data-latch="0x288fa" data-state="idle" x="658" y="66" width="14" height="18" rx="3" stroke-width="1.5"/>
+            <rect class="svg-latch" data-latch="0x28908" data-state="idle" x="676" y="66" width="14" height="18" rx="3" stroke-width="1.5"/>
+            <rect class="svg-latch" data-latch="0x289a3" data-state="idle" x="694" y="66" width="14" height="18" rx="3" stroke-width="1.5"/>
+            <rect class="svg-latch" data-latch="0x289b1" data-state="idle" x="712" y="66" width="14" height="18" rx="3" stroke-width="1.5"/>
+            <rect class="svg-latch" data-latch="0x289c5" data-state="idle" x="730" y="66" width="14" height="18" rx="3" stroke-width="1.5"/>
+            <rect class="svg-latch" data-latch="0x289cb" data-state="idle" x="748" y="66" width="14" height="18" rx="3" stroke-width="1.5"/>
+            <rect class="svg-latch" data-latch="0x289de" data-state="idle" x="766" y="66" width="14" height="18" rx="3" stroke-width="1.5"/>
+            <!-- 4 Bottom Latches -->
+            <rect class="svg-latch" data-latch="0x289d8" data-state="idle" x="676" y="100" width="18" height="18" rx="3" stroke-width="1.5"/>
+            <rect class="svg-latch" data-latch="0x289db" data-state="idle" x="700" y="100" width="18" height="18" rx="3" stroke-width="1.5"/>
+            <rect class="svg-latch" data-latch="0x289ce" data-state="idle" x="724" y="100" width="18" height="18" rx="3" stroke-width="1.5"/>
+            <rect class="svg-latch" data-latch="0x289dd" data-state="idle" x="748" y="100" width="18" height="18" rx="3" stroke-width="1.5"/>
+          </g>
+        </svg>
+      </div>
+      <figcaption class="circuit-caption">
+        <span class="circuit-state-text" id="circuit-state-text" data-i18n="schematicStandby">等待加载 .witness_campaign 存档以检测激光链路状态</span>
+        <span id="circuit-latch-summary"></span>
+      </figcaption>
+    </figure>
+
+    <section class="drop-zone" id="drop-zone" aria-labelledby="drop-heading">
+      <div class="drop-zone-row">
+        <div class="drop-copy">
+          <h2 class="drop-title" id="drop-heading" data-i18n="dropTitle">选择或拖入你的 .witness_campaign 存档</h2>
+          <p class="drop-hint" data-i18n="dropHint">仅读取并生成一份新的修复文件供下载，不会改动你的原文件。</p>
+        </div>
+        <label class="file-picker-label" for="save-file-input" data-i18n="chooseFile">选择存档文件</label>
+        <input type="file" id="save-file-input" class="sr-only" accept=".witness_campaign">
+      </div>
+      <div class="save-path-note">
+        <span data-i18n="pathLabel">Windows 存档默认目录：</span>
+        <code id="save-path-code">%APPDATA%\The Witness</code>
+        <button type="button" class="copy-path-btn" id="btn-copy-path" data-i18n="copyPath">复制路径</button>
+      </div>
+    </section>
+
+    <div id="live-status" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
+    <div id="error-banner" class="error-box" role="alert" hidden></div>
+
+    <section class="workbench-section" id="report-panel" hidden aria-labelledby="report-heading">
+      <h2 id="report-heading" data-i18n="reportHeading">存档诊断结果</h2>
+
+      <div class="verdict-banner" id="verdict-banner" data-tone="warn">
+        <p class="verdict-title" id="verdict-title"></p>
+        <p class="verdict-desc" id="verdict-desc"></p>
+      </div>
+
+      <dl class="meta-grid" id="meta-grid"></dl>
+
+      <ul class="check-list" id="check-list"></ul>
+
+      <div class="option-box" id="mirror-option-box" hidden>
+        <input type="checkbox" id="chk-align-mirror">
+        <label for="chk-align-mirror" id="lbl-align-mirror"></label>
+      </div>
+
+      <div class="action-bar">
+        <button type="button" class="btn-primary" id="btn-repair" disabled data-i18n="repairBtn">生成并下载修复存档</button>
+        <button type="button" class="btn-secondary" id="btn-reset" data-i18n="resetBtn">清空并换一个存档</button>
+      </div>
+
+      <div class="verify-box" id="verify-box" hidden>
+        <h3 id="verify-heading"></h3>
+        <ul id="verify-list"></ul>
+      </div>
+    </section>
+
+    <section class="guide-accordion" aria-labelledby="guide-heading">
+      <h2 id="guide-heading" data-i18n="guideHeading">使用说明与防踩坑指南</h2>
+
+      <details>
+        <summary data-i18n="faq1Title">修复前先确认：你遇到的是真 Bug 还是游戏机制？</summary>
+        <div class="details-body" data-i18n-html="faq1Body">
+          <ul>
+            <li>全岛一共有 <strong>11 根激光</strong>（不是 12 根）：顶面 7 锁扣进山，底面 4 锁扣满 11 根全部弹开。</li>
+            <li>沙漠激光默认<strong>不会直射山顶</strong>，而是射向小镇屋顶的反射镜；请先确认你已在小镇屋顶调准镜子。</li>
+            <li>满足以下全部条件即为本文解决的真 Bug：<strong>沙漠装置已升起展开 + 中央湖 11 盏灯全亮 + 沙漠无光束 + 山顶盒底差 1 个锁扣</strong>。</li>
+          </ul>
+        </div>
+      </details>
+
+      <details>
+        <summary data-i18n="faq2Title">如何安全替换存档（必看：关闭 Steam 云同步与选档方式）</summary>
+        <div class="details-body" data-i18n-html="faq2Body">
+          <ol>
+            <li><strong>先备份</strong> <code>%APPDATA%\The Witness</code> 整个文件夹。</li>
+            <li>在 Steam 库中右键《The Witness》→ 属性 → 通用 → <strong>关闭 Steam 云同步</strong>，并确保游戏已完全退出。</li>
+            <li>将下载的修复文件放入 <code>%APPDATA%\The Witness</code> 覆盖原同名 <code>.witness_campaign</code>（<strong>不要修改文件名</strong>，保留配套同名 <code>.png</code>）。</li>
+            <li>启动游戏后点击 <strong>读取游戏（Load a Game）</strong>，手动选中对应时间槽位进入（<strong>不要直接点“继续”</strong>，防止加载了别的自动存档）。</li>
+            <li>确认激光与山顶盒底锁扣正常后，在游戏里走几步触发一次新自动存档，再退出游戏重开 Steam 云同步（如提示冲突，选择<strong>上传本地文件</strong>）。</li>
+          </ol>
+        </div>
+      </details>
+
+      <details>
+        <summary data-i18n="faq3Title">技术透明：这个网页具体修改了存档里的哪些数据？</summary>
+        <div class="details-body" data-i18n-html="faq3Body">
+          <p>《The Witness》PC 存档（版本 18）为未压缩、无校验和的二进制文件。本工具全程在你的浏览器内存中执行以下精确修补，其余所有实体、进度与变量逐字节保持不变：</p>
+          <ul>
+            <li>从 234 个经游戏引擎验证的安全动态实体 ID（<code>0x1e461 ~ 0x1fbc9</code>，避开 <code>0x22xxx</code> 静态场景实体段）中挑选当前存档完全空闲的 4 个 ID（优先 <code>0x1e9cd ~ 0x1e9d0</code>）。</li>
+            <li>修正沙漠激光塔 <code>0x12fc</code> 内部的悬空光束引用，补入缺失的 3 个自包含实体：<code>broken_laser</code>（沙漠→镜子）、<code>broken_laser_bounce</code>（镜子→山顶）、<code>broken_laser_sphere</code>（折射光球）。</li>
+            <li>向山顶计数器 <code>Gauge 0x0981</code> 补登记沙漠反射光束并更新数组对应位为 <code>1.0</code>。</li>
+            <li>自动定位山顶盒子 11 个锁扣（<code>obj_panels_End_top_LDoor_open</code>）中未开启的锁扣（通常为 <code>0x289dd</code>），补齐其 <code>Door</code> 开启记录与动画完成态。</li>
+            <li>下载前自动对生成结果执行从字节 <code>0</code> 到 <code>EOF</code> 的完整重解析与引用一致性校验，任一校验失败均会中止下载。</li>
+          </ul>
+        </div>
+      </details>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <span data-i18n="footerText">开源单文件离线工具 · 专为《The Witness》PC v18 存档设计 · 请始终先备份原存档</span>
+  </footer>
+
+  <script>
+  (() => {
+    'use strict';
+
+    /* =========================================================================
+       1. Embedded Verified Templates & Constants (extracted from healthy v18 save)
+       ========================================================================= */
+    const MAGIC = new Uint8Array([0x11, 0xcc, 0x44, 0x88]);
+
+    // 3 self-contained Desert Laser dynamic entities (zero internal cross-entity ID refs)
+    const TPL_SPHERE_B64 = '0OkBAApFAAAAACrNTsJvigjCNb2SQQHNzEw9AgAAAAAAAAAAAAAAAAAAgD8DAAAAAAQBYnJva2VuX2xhc2VyX3NwaGVyZQAFAAAAAAYAAAAADgAAgL8PAAAAABAAAEA/EQAAAAAAAAAAAAAAABIAAIA+EwAAgD8UAAAQQBUAFgAXAAAAAAAAAAAAAAAAGAAAAAAAAAAAAAAAAAAAgD8ZAAAAAAAAAAAAAAAAGgAAAAAAAAAAAAAAAAAAgD8bAACAPxwAAAAAHQAeAAAAAB8AAAAAIAAAAAAAAAAAAACAPyEAIgAkASUAAAAAJgAAAAAAAAAAAAAAACcAAAAAAAAAAAAAgD8oAAC0QikAKgArACwALQAuAC8AAIA/MAAAgD8xADIAAAAAMwAAAAA0AACAPzUAAAAANgFzcGhlcmUANwAAAAA5AAAAADoAAKBAOwE8AT0AAIC/PgA/AEAAAAAAQc3MzD1CAACAv0PNzEw/RAAAAABG/////0f/////SABJAAAAAEoASwBMAE0ATgAAgD8AAIA/AACAPwAAAAA=';
+    const TPL_BEAM1_B64 = 'zukBABoUAAAAAL88wMJYhCdCLOaUQQEAAIA/AhiIHD9577Y+AAAAgNW9ND8DEAIEAAQBYnJva2VuX2xhc2VyAAUAAAAABgAAAAAOAACAvw8AAAAAEGEfsEIRAAAAAAAAAAAAAAAAEgAAgD8TCowMw2fS60JDD5dBFNXCTsIenAjCFb2SQRXFWE7CoFEJwsu7kkEWhtBTPyWvYT8AAAAAAACAPxdxPYo+AACAP2ZmZj8AAIA/GHZCK0YZAQAAABoBAAAA';
+    const TPL_BEAM2_B64 = 'z+kBABoUAAAAABlnTkK2ty7CwtM9QgEAAIA/AqaiYz1B/Bk/AAAAgNMDTD8DEAIEAAQBYnJva2VuX2xhc2VyX2JvdW5jZQAFAAAAAAYAAAAADgAAgL8PAAAAABDbiddCEQAAAAAAAAAAAAAAABIAAIA/E83gTsKEiAjCO7KSQRTA6xpD6eZUwjQnmUIVwOsaQ+nmVMI0J5lCFobQUz8lr2E/AAAAAAAAgD8XcT2KPgAAgD9mZmY/AACAPxh2QitGGQAAAAAaAQAAAA==';
+
+    // Town rooftop mirror alignment templates (optional if player hasn't aimed mirror yet)
+    const TPL_MIRROR_DOOR_09FA3_B64 = 'o58AAAoDAAAAAgAAAAAAAAAALIz+vsYeXr8eVlUVPx9WVRU/';
+    const TPL_MIRROR_PANEL_1C344_B64 = 'RMMBAB0CAAAAAIuuTsIhgQjCQAeRQQJz9ZS9DHQCPt0b+76/6Vu/';
+    const TPL_MIRROR_PANEL_1C345_B64 = 'RcMBAB0CAAAAAMGbTsKKcwjC6h6RQQIg9ZS9w3MCPkgb+7486Vu/';
+    const TPL_MIRROR_PARTICLE_0C3A4_B64 = 'pMMAACQDAAAAAF26TMIecAnCr9KPQQIIsQo/lif4vdDFlT5+M0e/EjAAAAE=';
+
+    const DESERT_LASER_ID = 0x12fc;
+    const MOUNTAIN_GAUGE_ID = 0x0981;
+    const TOWN_MIRROR_DOOR_ID = 0x09fa3;
+    const TOWN_MIRROR_TARGET_OPEN = 0.5833333730697632; // 7/12 rotation -> aimed at Mountain
+
+    const ALL_11_LASER_IDS = [
+      0x050a, 0x181b4, 0x14bc, 0x0275, 0x0c2b3,
+      0x0bf7, 0x28a5, 0x32fa, 0x153a, 0x17c66, 0x12fc
+    ];
+
+    // 7 top latches + 4 bottom latches (canonical order; 0x289dd is the 11th latch)
+    const LATCH_IDS_ORDERED = [
+      0x288fa, 0x28908, 0x289a3, 0x289b1, 0x289c5, 0x289cb, 0x289de,
+      0x289d8, 0x289db, 0x289ce, 0x289dd
+    ];
+    const LATCH_ANIM_NAME = 'obj_panels_End_top_LDoor_open';
+    const LATCH_ANIM_DURATION = 1.0666667222976685;
+
+    // 234 engine-verified dynamic entity IDs from 0x1e461..0x1fbc9 (guaranteed outside static save.entities)
+    const VERIFIED_DYNAMIC_ID_POOL = [
+      0x1e461,0x1e463,0x1e466,0x1e468,0x1e469,0x1e46a,0x1e46b,0x1e46c,0x1e473,0x1e475,
+      0x1e48b,0x1e4ab,0x1e4ae,0x1e4b5,0x1e4bb,0x1e4c0,0x1e4c6,0x1e4cd,0x1e4d4,0x1e4da,
+      0x1e4e2,0x1e4e4,0x1e4e5,0x1e4eb,0x1e4f0,0x1e4fa,0x1e501,0x1e507,0x1e50d,0x1e510,
+      0x1e517,0x1e518,0x1e519,0x1e51a,0x1e51e,0x1e51f,0x1e521,0x1e615,0x1e616,0x1e814,
+      0x1e815,0x1e87f,0x1e880,0x1e8a4,0x1e8a5,0x1e9cd,0x1e9ce,0x1e9cf,0x1e9d0,0x1ea00,
+      0x1ea01,0x1ea04,0x1ea05,0x1ea06,0x1ea07,0x1ea10,0x1ea11,0x1ea12,0x1ea18,0x1ea19,
+      0x1ea59,0x1ea5a,0x1ea83,0x1ea87,0x1ea8c,0x1eaa4,0x1eaaa,0x1eab0,0x1eab5,0x1eacc,
+      0x1ead0,0x1ead9,0x1eade,0x1eae9,0x1eaf5,0x1eaf9,0x1eb02,0x1eb08,0x1eb10,0x1eb14,
+      0x1eb1a,0x1eb24,0x1eb29,0x1eb2e,0x1eb3a,0x1ebd3,0x1ebeb,0x1ebf2,0x1ec0e,0x1ec0f,
+      0x1ec1a,0x1ec20,0x1ec2a,0x1ec2b,0x1ec4b,0x1ec4e,0x1ec50,0x1ec52,0x1ec55,0x1ec58,
+      0x1ec5b,0x1ec5c,0x1ec60,0x1ec63,0x1ec6a,0x1ec6b,0x1ec70,0x1ec71,0x1ec76,0x1ec77,
+      0x1ec91,0x1ecc6,0x1ecf6,0x1ed2d,0x1ed42,0x1ed43,0x1ed4c,0x1ed57,0x1ed59,0x1ed5a,
+      0x1ed5c,0x1ed65,0x1ed68,0x1ed69,0x1ed6f,0x1ed79,0x1ed7e,0x1ed85,0x1ed8b,0x1ed8c,
+      0x1ed95,0x1ed96,0x1eda2,0x1eda3,0x1eda8,0x1eda9,0x1edac,0x1edb1,0x1edb7,0x1edba,
+      0x1edbc,0x1edbd,0x1edc1,0x1edcb,0x1edce,0x1edef,0x1edf0,0x1eefc,0x1eefd,0x1eeff,
+      0x1ef00,0x1ef0d,0x1ef0f,0x1ef18,0x1ef1a,0x1ef2f,0x1ef31,0x1ef36,0x1ef38,0x1ef3f,
+      0x1ef41,0x1ef49,0x1ef4b,0x1ef53,0x1ef55,0x1ef5c,0x1ef5e,0x1efaa,0x1efab,0x1f0df,
+      0x1f0e0,0x1f0e3,0x1f0e8,0x1f0f1,0x1f0f7,0x1f0ff,0x1f10c,0x1f120,0x1f121,0x1f131,
+      0x1f138,0x1f14a,0x1f14f,0x1f154,0x1f15a,0x1f16a,0x1f171,0x1f17b,0x1f185,0x1f18c,
+      0x1f190,0x1f241,0x1f242,0x1f32a,0x1f32b,0x1f34a,0x1f34b,0x1f41c,0x1f41d,0x1f614,
+      0x1f615,0x1f635,0x1f636,0x1f638,0x1f639,0x1f661,0x1f663,0x1f666,0x1f668,0x1f688,
+      0x1f689,0x1f6ba,0x1f6bc,0x1f6c0,0x1f6c2,0x1f6c5,0x1f6c7,0x1f6d4,0x1f6d6,0x1f6de,
+      0x1f6e0,0x1f6e5,0x1f6e7,0x1f6ef,0x1f6f1,0x1f7d8,0x1f7d9,0x1f9bb,0x1f9bc,0x1f9c0,
+      0x1f9c1,0x1fbc0,0x1fbc4,0x1fbc9
+    ];
+
+    /* =========================================================================
+       2. Binary Tag Schema (The Witness .witness_campaign v18)
+       ========================================================================= */
+    const BASE_TAGS = {
+      0x00: 'vec3', 0x01: 'f32', 0x02: 'vec4', 0x03: 'u32', 0x04: 'opt_cstr',
+      0x05: 'u32', 0x06: 'u32', 0x07: 'vec3', 0x08: 'f32', 0x09: 'vec4',
+      0x0a: 'opt_cstr', 0x0b: 'u32', 0x0c: 'u32', 0x0d: 'u32', 0x0e: 'f32',
+      0x0f: 'u32', 0x10: 'f32', 0x11: 'vec3', 0x12: 'f32'
+    };
+
+    const DOOR_TAGS = {
+      0x13: 'f32', 0x14: 'f32', 0x15: 'u8', 0x16: 'u8',
+      0x17: 'vec3', 0x18: 'vec4', 0x19: 'vec3', 0x1a: 'vec4',
+      0x1b: 'f32', 0x1c: 'f32', 0x1d: 'u8', 0x1e: 'f32', 0x1f: 'f32',
+      0x20: 'vec3', 0x21: 'u8', 0x22: 'opt_cstr', 0x23: 'u8', 0x24: 'u8',
+      0x25: 'f32', 0x26: 'vec3', 0x27: 'vec3', 0x28: 'f32',
+      0x29: 'u8', 0x2a: 'u8', 0x2b: 'u8', 0x2c: 'u8', 0x2d: 'u8', 0x2e: 'u8',
+      0x2f: 'f32', 0x30: 'f32', 0x31: 'u8', 0x32: 'u32', 0x33: 'f32', 0x34: 'f32', 0x35: 'f32',
+      0x36: 'opt_cstr', 0x37: 'u32', 0x38: 'u32', 0x39: 'f32', 0x3a: 'f32',
+      0x3b: 'u8', 0x3c: 'u8', 0x3d: 'f32', 0x3e: 'u8', 0x3f: 'u8',
+      0x40: 'f32', 0x41: 'f32', 0x42: 'f32', 0x43: 'f32', 0x44: 'f32',
+      0x45: 'u32', 0x46: 'u32', 0x47: 'u32', 0x48: 'u8', 0x49: 'f32',
+      0x4a: 'u8', 0x4b: 'u8', 0x4c: 'u8', 0x4d: 'u8', 0x4e: 'vec4'
+    };
+
+    const TYPE_TAGS = {
+      Audio_Recording: { 0x18: 'u8', 0x19: 'u32', 0x1a: 'f32', 0x1b: 'u8' },
+      Boat: {
+        0x13: 'f32', 0x19: 'f32', 0x24: 'u32', 0x27: 'u32',
+        0x36: 'u32_arr', 0x39: 'vec3_arr', 0x3a: 'u32_arr',
+        0x3b: 'vec3', 0x3c: 'vec3', 0x3d: 'vec3', 0x3e: 'vec3', 0x3f: 'f32',
+        0x40: 'f32', 0x4c: 'u8', 0x4e: 'vec3',
+        0x55: 'f32', 0x56: 'f32', 0x57: 'f32', 0x59: 'u8', 0x5b: 'f32', 0x5c: 'f32'
+      },
+      Bridge: {
+        0x14: 'f32', 0x15: 'u32', 0x16: 'u32', 0x18: 'f32', 0x19: 'f32',
+        0x1b: 'f32', 0x1c: 'f32', 0x1e: 'f32', 0x1f: 'f32'
+      },
+      Door: DOOR_TAGS,
+      Double_Ramp: { 0x22: 'u32' },
+      Force_Bridge: { 0x1b: 'u32', 0x1c: 'u32', 0x1d: 'u32', 0x1e: 'u32', 0x1f: 'u32', 0x20: 'vec2', 0x23: 'u32' },
+      Force_Field: { 0x1a: 'f32', 0x1b: 'f32', 0x1f: 'u32' },
+      Gauge: { 0x19: 'u32_arr', 0x1a: 'f32_arr', 0x1b: 'f32_arr' },
+      Human: {
+        0x13: 'vec4', 0x14: 'f32', 0x15: 'f32', 0x16: 'f32',
+        0x17: 'u8', 0x18: 'u8', 0x19: 'u8', 0x1a: 'u8',
+        0x1b: 'f32', 0x1c: 'f32', 0x1d: 'f32', 0x1e: 'u32', 0x1f: 'u32',
+        0x20: 'u8', 0x21: 'vec3', 0x22: 'u8', 0x23: 'f32', 0x24: 'f32',
+        0x25: 'u8', 0x26: 'u8', 0x27: 'f32', 0x28: 'f32', 0x29: 'f32',
+        0x2a: 'f32', 0x2c: 'f32', 0x2d: 'f32', 0x2e: 'u32', 0x2f: 'u8', 0x30: 'u32'
+      },
+      Issued_Sound: {
+        0x12: 'opt_cstr', 0x13: 'u8', 0x14: 'f32', 0x15: 'f32', 0x16: 'f32',
+        0x17: 'u32', 0x18: 'f32', 0x19: 'f32', 0x1a: 'f32', 0x1b: 'u32',
+        0x1c: 'f32', 0x1d: 'f32', 0x1e: 'u8', 0x1f: 'u8', 0x20: 'f32',
+        0x21: 'f32', 0x22: 'f32', 0x23: 'f32', 0x24: 'f32', 0x25: 'vec3', 0x26: 'vec3'
+      },
+      Landing_Signal: { 0x1f: 'u32', 0x20: 'u32' },
+      Laser: { 0x14: 'f32', 0x15: 'f32', 0x18: 'u32', 0x19: 'u32', 0x1f: 'u32', 0x20: 'u32', 0x27: 'f32' },
+      Laser_Beam: {
+        0x13: 'vec3', 0x14: 'vec3', 0x15: 'vec3', 0x16: 'vec4', 0x17: 'vec4',
+        0x18: 'f32', 0x19: 'u32', 0x1a: 'u32'
+      },
+      Light: { 0x15: 'f32', 0x16: 'f32', 0x20: 'opt_cstr', 0x2e: 'u32' },
+      Machine_Panel: {
+        0x12: 'opt_cstr', 0x14: 'f32', 0x1a: 'vec4', 0x1c: 'vec4', 0x1d: 'vec4', 0x1f: 'vec4',
+        0x26: 'vec4',
+        0x34: 'f32', 0x35: 'f32', 0x36: 'f32', 0x37: 'f32', 0x38: 'f32',
+        0x39: 'f32', 0x3a: 'f32', 0x3b: 'u32', 0x3c: 'f32', 0x3d: 'f32',
+        0x48: 'u32', 0x49: 'u32', 0x4a: 'f32', 0x4b: 'f32',
+        0x4c: 'f32', 0x4d: 'f32', 0x4e: 'f32', 0x4f: 'f32', 0x50: 'u32',
+        0x51: 'f32', 0x52: 'f32', 0x53: 'u8', 0x54: 'u8', 0x55: 'u32',
+        0x56: 'panel_segs', 0x57: 'panel_segs', 0x58: 'u8', 0x59: 'f32', 0x5a: 'f32',
+        0x5b: 'u32_arr', 0x5c: 'u32_arr', 0x6a: 'u32', 0x70: 'f32', 0x74: 'u8'
+      },
+      Multipanel: { 0x1a: 'u8' },
+      Obelisk: { 0x13: 'u32', 0x18: 'f32', 0x1b: 'u32', 0x20: 'f32', 0x21: 'f32', 0x23: 'u8' },
+      Obelisk_Report: { 0x15: 'u8', 0x1b: 'u32' },
+      Particle_Source: { 0x1e: 'f32', 0x2a: 'vec3', 0x2c: 'f32' },
+      Pattern_Point: {
+        0x12: 'opt_cstr', 0x13: 'opt_cstr', 0x14: 'f32', 0x15: 'f32', 0x16: 'f32',
+        0x17: 'vec3', 0x18: 'f32', 0x19: 'f32', 0x1a: 'f32', 0x1b: 'vec4',
+        0x1c: 'u8', 0x1d: 'f32', 0x1e: 'u8', 0x1f: 'u8', 0x20: 'u8', 0x21: 'u8',
+        0x22: 'f32', 0x23: 'f32', 0x24: 'f32', 0x25: 'f32', 0x26: 'f32', 0x27: 'u8',
+        0x28: 'u8', 0x29: 'u8', 0x2a: 'u8', 0x2b: 'u8', 0x2c: 'u8', 0x2d: 'u8',
+        0x2e: 'u8', 0x2f: 'f32', 0x30: 'u8', 0x31: 'u8', 0x32: 'f32', 0x33: 'f32',
+        0x34: 'f32', 0x35: 'vec4', 0x36: 'vec4', 0x37: 'vec4', 0x38: 'vec4', 0x39: 'f32',
+        0x3a: 'u8', 0x3b: 'f32', 0x3c: 'opt_cstr', 0x3d: 'u8', 0x3e: 'f32',
+        0x3f: 'u8', 0x40: 'u8', 0x41: 'u8', 0x42: 'f32', 0x43: 'f32', 0x44: 'f32',
+        0x45: 'f32', 0x46: 'f32', 0x47: 'f32', 0x48: 'f32', 0x49: 'u8', 0x4a: 'u32',
+        0x4b: 'opt_cstr', 0x4c: 'f32', 0x4d: 'f32', 0x4e: 'f32', 0x4f: 'f32', 0x50: 'f32',
+        0x51: 'f32', 0x52: 'f32', 0x53: 'f32', 0x54: 'u8', 0x55: 'u32', 0x56: 'u8'
+      },
+      Power_Cable: { 0x15: 'f32', 0x16: 'f32', 0x17: 'u32' },
+      Pressure_Plate: {
+        0x13: 'f32', 0x14: 'f32', 0x15: 'f32', 0x16: 'f32', 0x17: 'f32', 0x18: 'f32',
+        0x26: 'u32', 0x27: 'u8', 0x2a: 'vec3', 0x2b: 'f32'
+      },
+      Pylon: { 0x21: 'u32', 0x22: 'u32' },
+      Radar_Item: { 0x17: 'u32', 0x19: 'u32' },
+      Record_Player: { 0x1b: 'f32', 0x1f: 'opt_cstr', 0x20: 'opt_cstr', 0x21: 'u32' },
+      Video_Player: { 0x16: 'u32', 0x1b: 'u32' }
+    };
+
+    /* =========================================================================
+       3. Pure Binary Utilities + Pure-JS SHA-256 (works offline & on file://)
+       ========================================================================= */
+    function b64ToBytes(b64) {
+      const bin = atob(b64);
+      const out = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+      return out;
+    }
+
+    function hexId(n) {
+      return '0x' + n.toString(16).padStart(5, '0');
+    }
+
+    function concatChunks(chunks) {
+      let total = 0;
+      for (const c of chunks) total += c.length;
+      const out = new Uint8Array(total);
+      let off = 0;
+      for (const c of chunks) {
+        out.set(c, off);
+        off += c.length;
+      }
+      return out;
+    }
+
+    function bytesEqual(a, b) {
+      if (a.length !== b.length) return false;
+      for (let i = 0; i < a.length; i++) {
+        if (a[i] !== b[i]) return false;
+      }
+      return true;
+    }
+
+    function findBytes(haystack, needle, from = 0) {
+      const limit = haystack.length - needle.length;
+      outer: for (let i = from; i <= limit; i++) {
+        for (let j = 0; j < needle.length; j++) {
+          if (haystack[i + j] !== needle[j]) continue outer;
+        }
+        return i;
+      }
+      return -1;
+    }
+
+    function hasU32LE(bytes, val) {
+      const b0 = val & 0xff;
+      const b1 = (val >>> 8) & 0xff;
+      const b2 = (val >>> 16) & 0xff;
+      const b3 = (val >>> 24) & 0xff;
+      const limit = bytes.length - 4;
+      for (let i = 0; i <= limit; i++) {
+        if (bytes[i] === b0 && bytes[i + 1] === b1 && bytes[i + 2] === b2 && bytes[i + 3] === b3) {
+          return true;
+        }
+      }
+      return false;
+    }
+
+    function readCstr(bytes, start) {
+      let end = start;
+      while (end < bytes.length && bytes[end] !== 0) end++;
+      if (end >= bytes.length) throw new Error('Unterminated ASCII string at 0x' + start.toString(16));
+      let s = '';
+      for (let i = start; i < end; i++) s += String.fromCharCode(bytes[i]);
+      return { str: s, next: end + 1 };
+    }
+
+    function sha256Hex(bytes) {
+      const K = new Uint32Array([
+        0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+        0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+        0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+        0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+        0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+        0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+        0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+        0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
+      ]);
+      const H = new Uint32Array([
+        0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19
+      ]);
+      const bitLen = bytes.length * 8;
+      const paddedLen = (((bytes.length + 9 + 63) >> 6) << 6);
+      const buf = new Uint8Array(paddedLen);
+      buf.set(bytes);
+      buf[bytes.length] = 0x80;
+      const dv = new DataView(buf.buffer);
+      dv.setUint32(paddedLen - 8, Math.floor(bitLen / 0x100000000), false);
+      dv.setUint32(paddedLen - 4, bitLen >>> 0, false);
+
+      const W = new Uint32Array(64);
+      for (let off = 0; off < paddedLen; off += 64) {
+        for (let i = 0; i < 16; i++) W[i] = dv.getUint32(off + i * 4, false);
+        for (let i = 16; i < 64; i++) {
+          const s0 = ((W[i - 15] >>> 7) | (W[i - 15] << 25)) ^ ((W[i - 15] >>> 18) | (W[i - 15] << 14)) ^ (W[i - 15] >>> 3);
+          const s1 = ((W[i - 2] >>> 17) | (W[i - 2] << 15)) ^ ((W[i - 2] >>> 19) | (W[i - 2] << 13)) ^ (W[i - 2] >>> 10);
+          W[i] = (W[i - 16] + s0 + W[i - 7] + s1) >>> 0;
+        }
+        let [a, b, c, d, e, f, g, h] = H;
+        for (let i = 0; i < 64; i++) {
+          const S1 = ((e >>> 6) | (e << 26)) ^ ((e >>> 11) | (e << 21)) ^ ((e >>> 25) | (e << 7));
+          const ch = (e & f) ^ (~e & g);
+          const t1 = (h + S1 + ch + K[i] + W[i]) >>> 0;
+          const S0 = ((a >>> 2) | (a << 30)) ^ ((a >>> 13) | (a << 19)) ^ ((a >>> 22) | (a << 10));
+          const maj = (a & b) ^ (a & c) ^ (b & c);
+          const t2 = (S0 + maj) >>> 0;
+          h = g; g = f; f = e; e = (d + t1) >>> 0;
+          d = c; c = b; b = a; a = (t1 + t2) >>> 0;
+        }
+        H[0] = (H[0] + a) >>> 0; H[1] = (H[1] + b) >>> 0; H[2] = (H[2] + c) >>> 0; H[3] = (H[3] + d) >>> 0;
+        H[4] = (H[4] + e) >>> 0; H[5] = (H[5] + f) >>> 0; H[6] = (H[6] + g) >>> 0; H[7] = (H[7] + h) >>> 0;
+      }
+      return Array.from(H, x => x.toString(16).padStart(8, '0')).join('');
+    }
+
+    /* =========================================================================
+       4. .witness_campaign Full + Prefix-Strict Resilient Parser
+       ========================================================================= */
+    function readField(bytes, dv, p, kind) {
+      if (kind === 'u8') return { val: bytes[p], next: p + 1 };
+      if (kind === 'u32') return { val: dv.getUint32(p, true), next: p + 4 };
+      if (kind === 'f32') return { val: dv.getFloat32(p, true), next: p + 4 };
+      if (kind === 'vec2') return { val: [dv.getFloat32(p, true), dv.getFloat32(p + 4, true)], next: p + 8 };
+      if (kind === 'vec3') {
+        return {
+          val: [dv.getFloat32(p, true), dv.getFloat32(p + 4, true), dv.getFloat32(p + 8, true)],
+          next: p + 12
+        };
+      }
+      if (kind === 'vec4') {
+        return {
+          val: [
+            dv.getFloat32(p, true), dv.getFloat32(p + 4, true),
+            dv.getFloat32(p + 8, true), dv.getFloat32(p + 12, true)
+          ],
+          next: p + 16
+        };
+      }
+      if (kind === 'opt_cstr') {
+        const flag = bytes[p++];
+        if (flag === 0) return { val: null, next: p };
+        if (flag === 1) {
+          const r = readCstr(bytes, p);
+          return { val: r.str, next: r.next };
+        }
+        throw new Error(`Invalid opt_cstr flag ${flag} at 0x${(p - 1).toString(16)}`);
+      }
+      if (kind === 'u32_arr') {
+        const n = dv.getUint32(p, true); p += 4;
+        if (n > 100000 || p + n * 4 > bytes.length) throw new Error(`Bad u32_arr len ${n}`);
+        const arr = [];
+        for (let i = 0; i < n; i++) { arr.push(dv.getUint32(p, true)); p += 4; }
+        return { val: arr, next: p };
+      }
+      if (kind === 'f32_arr') {
+        const n = dv.getUint32(p, true); p += 4;
+        if (n > 100000 || p + n * 4 > bytes.length) throw new Error(`Bad f32_arr len ${n}`);
+        const arr = [];
+        for (let i = 0; i < n; i++) { arr.push(dv.getFloat32(p, true)); p += 4; }
+        return { val: arr, next: p };
+      }
+      if (kind === 'vec3_arr') {
+        const n = dv.getUint32(p, true); p += 4;
+        if (n > 100000 || p + n * 12 > bytes.length) throw new Error(`Bad vec3_arr len ${n}`);
+        const arr = [];
+        for (let i = 0; i < n; i++) {
+          arr.push([dv.getFloat32(p, true), dv.getFloat32(p + 4, true), dv.getFloat32(p + 8, true)]);
+          p += 12;
+        }
+        return { val: arr, next: p };
+      }
+      if (kind === 'panel_segs') {
+        const n = dv.getUint32(p, true); p += 4;
+        if (n > 10000 || p + n * 51 > bytes.length) throw new Error(`Bad panel_segs len ${n}`);
+        return { val: n, next: p + n * 51 };
+      }
+      throw new Error(`Unknown field kind: ${kind}`);
+    }
+
+    function parseTrailer(bytes, dv, magicOff) {
+      if (magicOff + 12 > bytes.length) return null;
+      for (let i = 0; i < 4; i++) {
+        if (bytes[magicOff + i] !== MAGIC[i]) return null;
+      }
+      let p = magicOff + 4;
+      const delCount = dv.getUint32(p, true); p += 4;
+      if (delCount > 100000 || p + delCount * 4 > bytes.length) return null;
+      const delIds = [];
+      for (let i = 0; i < delCount; i++) { delIds.push(dv.getUint32(p, true)); p += 4; }
+
+      if (p + 4 > bytes.length) return null;
+      const animCount = dv.getUint32(p, true); p += 4;
+      if (animCount > 100000) return null;
+      const anims = [];
+      for (let i = 0; i < animCount; i++) {
+        if (p + 5 > bytes.length) return null;
+        const start = p;
+        const eid = dv.getUint32(p, true); p += 4;
+        const hasStr = bytes[p++];
+        let name = null;
+        if (hasStr === 1) {
+          const r = readCstr(bytes, p);
+          name = r.str;
+          p = r.next;
+        } else if (hasStr !== 0) {
+          return null;
+        }
+        if (p + 30 > bytes.length) return null;
+        const f1Off = p;
+        const f1 = dv.getFloat32(p, true);
+        const d1 = dv.getFloat64(p + 4, true);
+        const d2 = dv.getFloat64(p + 12, true);
+        const d3 = dv.getFloat64(p + 20, true);
+        const b1 = bytes[p + 28];
+        const b2 = bytes[p + 29];
+        p += 30;
+        anims.push({ start, end: p, eid, name, f1Off, f1, d1, d2, d3, b1, b2 });
+      }
+
+      if (p + 4 > bytes.length) return null;
+      const varCount = dv.getUint32(p, true); p += 4;
+      if (varCount > 50000) return null;
+      for (let i = 0; i < varCount; i++) {
+        if (p + 5 > bytes.length) return null;
+        const vtype = dv.getUint32(p, true); p += 4;
+        const r = readCstr(bytes, p); p = r.next;
+        if (vtype === 0 || vtype === 1) p += 4;
+        else if (vtype === 2) p += 1;
+        else if (vtype === 3) { p = readCstr(bytes, p).next; }
+        else return null;
+        if (p > bytes.length) return null;
+      }
+
+      if (p + 4 > bytes.length) return null;
+      const epCount = dv.getUint32(p, true); p += 4;
+      if (epCount > 5000) return null;
+      for (let i = 0; i < epCount; i++) {
+        p = readCstr(bytes, p).next;
+        if (p + 4 > bytes.length) return null;
+        const ptCount = dv.getUint32(p, true); p += 4 + ptCount * 4;
+        if (p + 4 > bytes.length) return null;
+        const vec3Count = dv.getUint32(p, true); p += 4 + vec3Count * 12;
+        if (p > bytes.length) return null;
+      }
+
+      if (p !== bytes.length) return null;
+      return { magicOff, delIds, anims, varCount, epCount };
+    }
+
+    function parseSave(bytes) {
+      if (!(bytes instanceof Uint8Array) || bytes.length < 0x410) {
+        throw new Error('ERR_NOT_WITNESS');
+      }
+      const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+      const version = dv.getUint32(0, true);
+      if (version !== 18) {
+        throw new Error(`ERR_VERSION:${version}`);
+      }
+
+      const audioMarkerPat = new TextEncoder().encode('Audio_Marker\0');
+      const amIdx = findBytes(bytes, audioMarkerPat, 0x40);
+      if (amIdx === -1 || amIdx > 0x200) {
+        throw new Error('ERR_NOT_WITNESS');
+      }
+
+      const panelsSolved = dv.getUint32(0x19, true);
+      const panelsTotal = dv.getUint32(0x1d, true);
+      const epsSolved = dv.getUint32(0x21, true);
+      const epsTotal = dv.getUint32(0x25, true);
+      const obelisksSolved = dv.getUint32(0x29, true);
+      const obelisksTotal = dv.getUint32(0x2d, true);
+
+      const typeCountOff = amIdx - 4;
+      const typeCount = dv.getUint32(typeCountOff, true);
+      if (typeCount < 30 || typeCount > 200) throw new Error('ERR_NOT_WITNESS');
+
+      let p = amIdx;
+      const types = [];
+      const typeIdByName = {};
+      for (let i = 0; i < typeCount; i++) {
+        const r = readCstr(bytes, p);
+        const tver = dv.getUint32(r.next, true);
+        types.push({ id: i, name: r.str, ver: tver });
+        typeIdByName[r.str] = i;
+        p = r.next + 4;
+      }
+
+      for (const req of ['Door', 'Gauge', 'Laser', 'Laser_Beam']) {
+        if (!(req in typeIdByName)) throw new Error('ERR_NOT_WITNESS');
+      }
+
+      const entCountOff = p;
+      const entCount = dv.getUint32(entCountOff, true);
+      p += 4;
+
+      // Locate validated trailer anchored at magic 0x8844cc11 reaching exact EOF
+      let trailer = null;
+      let searchFrom = p;
+      while (true) {
+        const mOff = findBytes(bytes, MAGIC, searchFrom);
+        if (mOff === -1) break;
+        const candidate = parseTrailer(bytes, dv, mOff);
+        if (candidate) {
+          trailer = candidate;
+          break;
+        }
+        searchFrom = mOff + 1;
+      }
+      if (!trailer) throw new Error('ERR_TRAILER');
+
+      const laserBeamTypeId = typeIdByName.Laser_Beam;
+      const entities = [];
+      let parseMode = 'full-strict';
+      let opaqueTailStart = trailer.magicOff;
+      let fallbackReason = null;
+
+      for (let idx = 0; idx < entCount; idx++) {
+        if (p + 9 > trailer.magicOff) {
+          throw new Error(`ERR_ENTITY_TRUNCATED:${idx}`);
+        }
+        const start = p;
+        const eid = dv.getUint32(p, true);
+        const etype = bytes[p + 4];
+        const nf = dv.getUint32(p + 5, true);
+        if (etype >= types.length || nf > 300) {
+          if (entities.length > 0 && entities[entities.length - 1].etype > laserBeamTypeId) {
+            parseMode = 'prefix-strict';
+            opaqueTailStart = start;
+            fallbackReason = `Stopped before entity #${idx} (type ${etype})`;
+            break;
+          }
+          throw new Error(`ERR_ENTITY_CORRUPT:${idx}`);
+        }
+
+        const tname = types[etype].name;
+        const tmap = TYPE_TAGS[tname] || {};
+        let cur = p + 9;
+        const fields = {};
+        let failed = false;
+
+        for (let fi = 0; fi < nf; fi++) {
+          if (cur >= trailer.magicOff) { failed = true; break; }
+          const tag = bytes[cur++];
+          const kind = tmap[tag] || BASE_TAGS[tag];
+          if (!kind) {
+            if (etype > laserBeamTypeId) {
+              parseMode = 'prefix-strict';
+              opaqueTailStart = start;
+              fallbackReason = `Unseen tag 0x${tag.toString(16)} on ${tname} (${hexId(eid)})`;
+              failed = true;
+              break;
+            }
+            throw new Error(`ERR_UNKNOWN_TAG:${tname}:0x${tag.toString(16)}`);
+          }
+          try {
+            const res = readField(bytes, dv, cur, kind);
+            fields[tag] = res.val;
+            cur = res.next;
+          } catch (ex) {
+            if (etype > laserBeamTypeId) {
+              parseMode = 'prefix-strict';
+              opaqueTailStart = start;
+              fallbackReason = ex.message;
+              failed = true;
+              break;
+            }
+            throw ex;
+          }
+        }
+
+        if (failed) break;
+        entities.push({
+          start,
+          end: cur,
+          eid,
+          etype,
+          tname,
+          fields,
+          raw: bytes.subarray(start, cur)
+        });
+        p = cur;
+      }
+
+      if (parseMode === 'full-strict') {
+        if (entities.length !== entCount || p !== trailer.magicOff) {
+          throw new Error(`ERR_MAGIC_ALIGN:0x${p.toString(16)}!=0x${trailer.magicOff.toString(16)}`);
+        }
+      }
+
+      return {
+        bytes,
+        version,
+        panelsSolved,
+        panelsTotal,
+        epsSolved,
+        epsTotal,
+        obelisksSolved,
+        obelisksTotal,
+        types,
+        typeIdByName,
+        entCountOff,
+        entCount,
+        entities,
+        parseMode,
+        opaqueTailStart,
+        fallbackReason,
+        trailer
+      };
+    }
+
+    /* =========================================================================
+       5. Diagnosis & Repair Engine
+       ========================================================================= */
+    function diagnoseSave(parsed) {
+      const byId = new Map();
+      for (const e of parsed.entities) byId.set(e.eid, e);
+
+      const animById = new Map();
+      for (const a of parsed.trailer.anims) animById.set(a.eid, a);
+
+      // 1. Check all 11 Laser towers
+      const activeLaserIds = [];
+      for (const lid of ALL_11_LASER_IDS) {
+        const ent = byId.get(lid);
+        if (ent && ent.tname === 'Laser' && ent.fields[0x19] === 6) {
+          activeLaserIds.push(lid);
+        }
+      }
+
+      const desertLaser = byId.get(DESERT_LASER_ID) || null;
+      const desertState = desertLaser ? desertLaser.fields[0x19] : null;
+      const desertActive = desertLaser !== null && desertLaser.tname === 'Laser' && desertState === 6;
+
+      const curSndId = desertLaser ? (desertLaser.fields[0x18] ?? null) : null;
+      const curBeam1Id = desertLaser ? (desertLaser.fields[0x1f] ?? null) : null;
+      const curBeam2Id = desertLaser ? (desertLaser.fields[0x20] ?? null) : null;
+
+      // Check existing beam1 / beam2 / sphere entities
+      const beam1Entity = (curBeam1Id !== null && byId.get(curBeam1Id)?.tname === 'Laser_Beam')
+        ? byId.get(curBeam1Id)
+        : parsed.entities.find(e => e.tname === 'Laser_Beam' && e.fields[0x04] === 'broken_laser') || null;
+      const beam2Entity = (curBeam2Id !== null && byId.get(curBeam2Id)?.tname === 'Laser_Beam')
+        ? byId.get(curBeam2Id)
+        : parsed.entities.find(e => e.tname === 'Laser_Beam' && e.fields[0x04] === 'broken_laser_bounce') || null;
+      const sphereEntity = parsed.entities.find(e => e.tname === 'Door' && e.fields[0x04] === 'broken_laser_sphere') || null;
+
+      const beam1Exists = beam1Entity !== null;
+      const beam2Exists = beam2Entity !== null;
+      const sphereExists = sphereEntity !== null;
+      const outOfRangeIds = [curSndId, curBeam1Id, curBeam2Id].some(id => id !== null && (id < 0x1e400 || id >= 0x20000));
+
+      // 2. Check Town Mirror alignment (Door 0x09fa3)
+      const mirrorDoor = byId.get(TOWN_MIRROR_DOOR_ID) || null;
+      const mirrorOpenVal = mirrorDoor ? (mirrorDoor.fields[0x1e] ?? null) : null;
+      const mirrorAligned = mirrorOpenVal !== null && Math.abs(mirrorOpenVal - TOWN_MIRROR_TARGET_OPEN) < 0.02;
+
+      // 3. Check Mountain Counter Gauge 0x0981
+      const gauge = byId.get(MOUNTAIN_GAUGE_ID) || null;
+      const gaugeSources = gauge ? (gauge.fields[0x19] || []) : [];
+      const gaugeA = gauge ? (gauge.fields[0x1a] || []) : [];
+      const gaugeB = gauge ? (gauge.fields[0x1b] || []) : [];
+      const desertRegisteredInGauge =
+        (beam2Entity && gaugeSources.includes(beam2Entity.eid)) ||
+        (curBeam2Id !== null && beam2Exists && gaugeSources.includes(curBeam2Id));
+      const gaugeActiveCount = gaugeSources.length;
+
+      // 4. Check all 11 Mountain Box Latches
+      const latches = LATCH_IDS_ORDERED.map(lid => {
+        const door = byId.get(lid) || null;
+        const anim = animById.get(lid) || null;
+        const doorOpen = Boolean(door && door.tname === 'Door' && (door.fields[0x1e] ?? 0) >= 0.99);
+        const animOpen = Boolean(anim && anim.name === LATCH_ANIM_NAME && anim.d1 >= LATCH_ANIM_DURATION - 0.05);
+        return {
+          eid: lid,
+          doorOpen,
+          animOpen,
+          isOpen: doorOpen && animOpen,
+          hasAnim: Boolean(anim && anim.name === LATCH_ANIM_NAME)
+        };
+      });
+      const openLatchCount = latches.filter(l => l.isOpen).length;
+      const closedLatches = latches.filter(l => !l.isOpen);
+
+      // Determine expected laser count once desert laser is aimed at mountain
+      const targetGaugeCount = desertRegisteredInGauge ? gaugeActiveCount : Math.min(11, gaugeActiveCount + 1);
+      const latchesMissingForTarget = Math.max(0, targetGaugeCount - openLatchCount);
+      const latchesToOpen = closedLatches.slice(0, latchesMissingForTarget);
+
+      // Determine verdict
+      let verdict = 'NEEDS_REPAIR';
+      if (!desertActive) {
+        verdict = 'DESERT_NOT_ACTIVATED';
+      } else if (
+        beam1Exists && beam2Exists && sphereExists &&
+        !outOfRangeIds &&
+        desertRegisteredInGauge &&
+        latchesMissingForTarget === 0 &&
+        gaugeA[gaugeActiveCount] === 1.0 &&
+        gaugeB[gaugeActiveCount] === 1.0
+      ) {
+        verdict = 'ALREADY_HEALTHY';
+      } else if (beam1Exists && !outOfRangeIds && !mirrorAligned) {
+        // Desert primary beam is healthy; player simply hasn't aimed the Town rooftop mirror at the Mountain yet
+        verdict = 'MIRROR_NOT_ALIGNED';
+      }
+
+      return {
+        verdict,
+        activeLaserIds,
+        desertLaser,
+        desertState,
+        desertActive,
+        curSndId,
+        curBeam1Id,
+        curBeam2Id,
+        outOfRangeIds,
+        beam1Entity,
+        beam2Entity,
+        sphereEntity,
+        beam1Exists,
+        beam2Exists,
+        sphereExists,
+        mirrorDoor,
+        mirrorOpenVal,
+        mirrorAligned,
+        gauge,
+        gaugeSources,
+        gaugeA,
+        gaugeB,
+        gaugeActiveCount,
+        desertRegisteredInGauge,
+        targetGaugeCount,
+        latches,
+        openLatchCount,
+        closedLatches,
+        latchesToOpen
+      };
+    }
+
+    function allocateSafeDynamicIds(bytes, parsed) {
+      const usedSet = new Set();
+      for (const e of parsed.entities) usedSet.add(e.eid);
+      for (const id of parsed.trailer.delIds) usedSet.add(id);
+
+      const isFree = (id) => !usedSet.has(id) && !hasU32LE(bytes, id);
+
+      // Prefer exact reference quartet [0x1e9cd, 0x1e9ce, 0x1e9cf, 0x1e9d0] if completely free
+      const preferred = [0x1e9cd, 0x1e9ce, 0x1e9cf, 0x1e9d0];
+      if (preferred.every(isFree)) {
+        return { sndId: preferred[0], beam1Id: preferred[1], beam2Id: preferred[2], sphereId: preferred[3] };
+      }
+
+      // Otherwise pick 4 completely unused IDs from the 234 engine-verified dynamic ID pool
+      const picked = [];
+      for (const cand of VERIFIED_DYNAMIC_ID_POOL) {
+        if (isFree(cand)) {
+          picked.push(cand);
+          if (picked.length === 4) {
+            return { sndId: picked[0], beam1Id: picked[1], beam2Id: picked[2], sphereId: picked[3] };
+          }
+        }
+      }
+      throw new Error('ERR_NO_FREE_IDS');
+    }
+
+    function buildLaser12fcBytes(existingLaser, sndId, beam1Id, beam2Id) {
+      const f = existingLaser.fields;
+      const out = [];
+      const hdr = new Uint8Array(9);
+      const hdv = new DataView(hdr.buffer);
+      hdv.setUint32(0, DESERT_LASER_ID, true);
+      hdr[4] = existingLaser.etype;
+      hdv.setUint32(5, 9, true);
+      out.push(hdr);
+
+      const pushF32 = (tag, val) => {
+        const b = new Uint8Array(5); b[0] = tag;
+        new DataView(b.buffer).setFloat32(1, val, true); out.push(b);
+      };
+      const pushU32 = (tag, val) => {
+        const b = new Uint8Array(5); b[0] = tag;
+        new DataView(b.buffer).setUint32(1, val, true); out.push(b);
+      };
+      const pushVec3 = (tag, arr) => {
+        const b = new Uint8Array(13); b[0] = tag;
+        const d = new DataView(b.buffer);
+        d.setFloat32(1, arr[0], true); d.setFloat32(5, arr[1], true); d.setFloat32(9, arr[2], true);
+        out.push(b);
+      };
+      const pushVec4 = (tag, arr) => {
+        const b = new Uint8Array(17); b[0] = tag;
+        const d = new DataView(b.buffer);
+        d.setFloat32(1, arr[0], true); d.setFloat32(5, arr[1], true);
+        d.setFloat32(9, arr[2], true); d.setFloat32(13, arr[3], true);
+        out.push(b);
+      };
+
+      // Preserve exact original pos/quat/angles from the player's save, only replacing 0x18 / 0x1f / 0x20
+      const pos = f[0x00] || [-140.690979, 118.155273, 13.005178];
+      const quat = f[0x02] || [1.7285347e-6, -8.0652535e-7, 0.26202613, 0.9649679];
+      const yaw = f[0x14] ?? -0.0013674;
+      const pitch = f[0x15] ?? 0.0014898;
+      const t27 = f[0x27] ?? -1.0;
+
+      pushVec3(0x00, pos);
+      pushVec4(0x02, quat);
+      pushF32(0x14, yaw);
+      pushF32(0x15, pitch);
+      pushU32(0x18, sndId);
+      pushU32(0x19, 6);
+      pushU32(0x1f, beam1Id);
+      pushU32(0x20, beam2Id);
+      pushF32(0x27, t27);
+      return concatChunks(out);
+    }
+
+    function buildGauge0981Bytes(gaugeTypeId, srcIds, arrA, arrB) {
+      const size = 9 + (1 + 4 + srcIds.length * 4) + (1 + 4 + arrA.length * 4) + (1 + 4 + arrB.length * 4);
+      const buf = new Uint8Array(size);
+      const dv = new DataView(buf.buffer);
+      let p = 0;
+      dv.setUint32(p, MOUNTAIN_GAUGE_ID, true); p += 4;
+      buf[p++] = gaugeTypeId;
+      dv.setUint32(p, 3, true); p += 4;
+
+      buf[p++] = 0x19;
+      dv.setUint32(p, srcIds.length, true); p += 4;
+      for (const id of srcIds) { dv.setUint32(p, id, true); p += 4; }
+
+      buf[p++] = 0x1a;
+      dv.setUint32(p, arrA.length, true); p += 4;
+      for (const v of arrA) { dv.setFloat32(p, v, true); p += 4; }
+
+      buf[p++] = 0x1b;
+      dv.setUint32(p, arrB.length, true); p += 4;
+      for (const v of arrB) { dv.setFloat32(p, v, true); p += 4; }
+      return buf;
+    }
+
+    function buildOpenLatchDoorBytes(doorTypeId, latchId) {
+      const buf = new Uint8Array(19);
+      const dv = new DataView(buf.buffer);
+      dv.setUint32(0, latchId, true);
+      buf[4] = doorTypeId;
+      dv.setUint32(5, 2, true);
+      buf[9] = 0x1e;
+      dv.setFloat32(10, 1.0, true);
+      buf[14] = 0x1f;
+      dv.setFloat32(15, 1.0, true);
+      return buf;
+    }
+
+    function repairSave(parsed, diag, options = {}) {
+      const alignMirror = Boolean(options.alignMirror);
+      const doorTypeId = parsed.typeIdByName.Door;
+      const gaugeTypeId = parsed.typeIdByName.Gauge;
+      const beamTypeId = parsed.typeIdByName.Laser_Beam;
+
+      // Determine whether we need fresh dynamic IDs for desert laser entities
+      const needNewLaserSet = !diag.beam1Exists || !diag.beam2Exists || !diag.sphereExists || diag.outOfRangeIds;
+      let sndId = diag.curSndId;
+      let beam1Id = diag.beam1Entity ? diag.beam1Entity.eid : diag.curBeam1Id;
+      let beam2Id = diag.beam2Entity ? diag.beam2Entity.eid : diag.curBeam2Id;
+      let sphereId = diag.sphereEntity ? diag.sphereEntity.eid : null;
+
+      const actions = [];
+      let addedEntitiesCount = 0;
+
+      // If any desert entity is missing or uses out-of-range IDs, allocate/reuse safe IDs cleanly
+      const entitiesToRemove = new Set();
+      const doorsToInsert = [];
+      const beamsToInsert = [];
+
+      if (needNewLaserSet) {
+        const allocated = allocateSafeDynamicIds(parsed.bytes, parsed);
+        sndId = allocated.sndId;
+        beam1Id = allocated.beam1Id;
+        beam2Id = allocated.beam2Id;
+        sphereId = allocated.sphereId;
+
+        if (diag.beam1Entity) entitiesToRemove.add(diag.beam1Entity.eid);
+        if (diag.beam2Entity) entitiesToRemove.add(diag.beam2Entity.eid);
+        if (diag.sphereEntity) entitiesToRemove.add(diag.sphereEntity.eid);
+
+        const sphereBytes = b64ToBytes(TPL_SPHERE_B64);
+        new DataView(sphereBytes.buffer).setUint32(0, sphereId, true);
+        sphereBytes[4] = doorTypeId;
+        doorsToInsert.push(sphereBytes);
+
+        const beam1Bytes = b64ToBytes(TPL_BEAM1_B64);
+        new DataView(beam1Bytes.buffer).setUint32(0, beam1Id, true);
+        beam1Bytes[4] = beamTypeId;
+        beamsToInsert.push(beam1Bytes);
+
+        const beam2Bytes = b64ToBytes(TPL_BEAM2_B64);
+        new DataView(beam2Bytes.buffer).setUint32(0, beam2Id, true);
+        beam2Bytes[4] = beamTypeId;
+        beamsToInsert.push(beam2Bytes);
+
+        actions.push({
+          type: 'desert_entities',
+          sndId, beam1Id, beam2Id, sphereId
+        });
+      }
+
+      // Prepare missing or closed mountain box latch Doors + animations
+      const existingById = new Map(parsed.entities.map(e => [e.eid, e]));
+      const doorReplaceMap = new Map();
+      const latchAnimsToOpen = new Set();
+      const openedLatchIds = [];
+      for (const latch of diag.latchesToOpen) {
+        if (!latch.doorOpen) {
+          const openDoorBytes = buildOpenLatchDoorBytes(doorTypeId, latch.eid);
+          if (existingById.has(latch.eid)) {
+            doorReplaceMap.set(latch.eid, openDoorBytes);
+          } else {
+            doorsToInsert.push(openDoorBytes);
+          }
+        }
+        if (!latch.animOpen && latch.hasAnim) {
+          latchAnimsToOpen.add(latch.eid);
+        }
+        openedLatchIds.push(latch.eid);
+      }
+      if (openedLatchIds.length > 0) {
+        actions.push({ type: 'latches', ids: openedLatchIds });
+      }
+
+      // Optional Town Mirror alignment if player requested it
+      const mirrorReplaceMap = new Map();
+      const extraInsertByType = new Map();
+      if (alignMirror && !diag.mirrorAligned) {
+        const mDoor = b64ToBytes(TPL_MIRROR_DOOR_09FA3_B64);
+        mDoor[4] = doorTypeId;
+        if (existingById.has(TOWN_MIRROR_DOOR_ID)) mirrorReplaceMap.set(TOWN_MIRROR_DOOR_ID, mDoor);
+        else doorsToInsert.push(mDoor);
+
+        if (parsed.parseMode === 'full-strict') {
+          const extras = [
+            [0x1c344, 'Machine_Panel', b64ToBytes(TPL_MIRROR_PANEL_1C344_B64)],
+            [0x1c345, 'Machine_Panel', b64ToBytes(TPL_MIRROR_PANEL_1C345_B64)],
+            [0x0c3a4, 'Particle_Source', b64ToBytes(TPL_MIRROR_PARTICLE_0C3A4_B64)]
+          ];
+          for (const [eid, tn, raw] of extras) {
+            raw[4] = parsed.typeIdByName[tn];
+            if (existingById.has(eid)) mirrorReplaceMap.set(eid, raw);
+            else {
+              if (!extraInsertByType.has(tn)) extraInsertByType.set(tn, []);
+              extraInsertByType.get(tn).push(raw);
+            }
+          }
+        }
+        actions.push({ type: 'mirror_align' });
+      }
+
+      // Build updated Gauge 0x0981
+      let newGaugeBytes = null;
+      let insertNewGauge = false;
+      const oldBeam2Id = diag.beam2Entity ? diag.beam2Entity.eid : diag.curBeam2Id;
+      const newSources = diag.gaugeSources.filter(id => id !== oldBeam2Id && id !== beam2Id);
+      newSources.push(beam2Id);
+      const newCount = newSources.length;
+      const newArrA = new Array(12).fill(0.0);
+      const newArrB = new Array(12).fill(0.0);
+      for (let i = 1; i <= Math.min(11, newCount); i++) {
+        newArrA[i] = 1.0;
+        newArrB[i] = 1.0;
+      }
+      newGaugeBytes = buildGauge0981Bytes(gaugeTypeId, newSources, newArrA, newArrB);
+      if (!diag.gauge) insertNewGauge = true;
+      actions.push({ type: 'gauge', count: newCount, beam2Id });
+
+      // Build updated Laser 0x12fc
+      const newLaserBytes = needNewLaserSet
+        ? buildLaser12fcBytes(diag.desertLaser, sndId, beam1Id, beam2Id)
+        : null;
+
+      // Reassemble entity stream preserving exact type grouping
+      const chunks = [];
+      let insertedDoors = doorsToInsert.length === 0;
+      let insertedBeams = beamsToInsert.length === 0;
+      let insertedGauge = !insertNewGauge;
+
+      const ents = parsed.entities;
+      for (let i = 0; i < ents.length; i++) {
+        const e = ents[i];
+        const nextType = i + 1 < ents.length ? ents[i + 1].tname : null;
+
+        // Handle rare case where a target type run didn't exist at all in this save
+        if (!insertedDoors && e.etype > doorTypeId) {
+          for (const d of doorsToInsert) { chunks.push(d); addedEntitiesCount += 1; }
+          insertedDoors = true;
+        }
+        if (!insertedGauge && e.etype > gaugeTypeId) {
+          chunks.push(newGaugeBytes);
+          addedEntitiesCount += 1;
+          insertedGauge = true;
+        }
+        if (!insertedBeams && e.etype > beamTypeId) {
+          for (const b of beamsToInsert) { chunks.push(b); addedEntitiesCount += 1; }
+          insertedBeams = true;
+        }
+
+        if (entitiesToRemove.has(e.eid)) {
+          addedEntitiesCount -= 1;
+        } else if (e.eid === MOUNTAIN_GAUGE_ID && newGaugeBytes) {
+          chunks.push(newGaugeBytes);
+        } else if (e.eid === DESERT_LASER_ID && newLaserBytes) {
+          chunks.push(newLaserBytes);
+        } else if (doorReplaceMap.has(e.eid)) {
+          chunks.push(doorReplaceMap.get(e.eid));
+        } else if (mirrorReplaceMap.has(e.eid)) {
+          chunks.push(mirrorReplaceMap.get(e.eid));
+        } else {
+          chunks.push(e.raw);
+        }
+
+        // Insert Doors at end of Door run
+        if (!insertedDoors && e.tname === 'Door' && nextType !== 'Door') {
+          for (const d of doorsToInsert) { chunks.push(d); addedEntitiesCount += 1; }
+          insertedDoors = true;
+        }
+        // Insert Gauge if Gauge 0x0981 didn't exist yet
+        if (!insertedGauge && e.tname === 'Gauge' && nextType !== 'Gauge') {
+          chunks.push(newGaugeBytes);
+          addedEntitiesCount += 1;
+          insertedGauge = true;
+        }
+        // Insert Laser_Beams at end of Laser_Beam run
+        if (!insertedBeams && e.tname === 'Laser_Beam' && nextType !== 'Laser_Beam') {
+          for (const b of beamsToInsert) { chunks.push(b); addedEntitiesCount += 1; }
+          insertedBeams = true;
+        }
+        // Optional extra mirror entities if full-strict
+        if (extraInsertByType.has(e.tname) && nextType !== e.tname) {
+          for (const ex of extraInsertByType.get(e.tname)) {
+            chunks.push(ex);
+            addedEntitiesCount += 1;
+          }
+          extraInsertByType.delete(e.tname);
+        }
+      }
+
+      if (!insertedDoors) {
+        for (const d of doorsToInsert) { chunks.push(d); addedEntitiesCount += 1; }
+        insertedDoors = true;
+      }
+      if (!insertedGauge) {
+        chunks.push(newGaugeBytes);
+        addedEntitiesCount += 1;
+        insertedGauge = true;
+      }
+      if (!insertedBeams) {
+        for (const b of beamsToInsert) { chunks.push(b); addedEntitiesCount += 1; }
+        insertedBeams = true;
+      }
+
+      // Preserve opaque tail if prefix-strict mode
+      if (parsed.parseMode === 'prefix-strict') {
+        chunks.push(parsed.bytes.subarray(parsed.opaqueTailStart, parsed.trailer.magicOff));
+      }
+
+      // Patch trailer animation entries in place (same byte length!)
+      const trailerCopy = new Uint8Array(parsed.bytes.subarray(parsed.trailer.magicOff));
+      const tdv = new DataView(trailerCopy.buffer);
+      let animsPatched = 0;
+      for (const a of parsed.trailer.anims) {
+        if (latchAnimsToOpen.has(a.eid)) {
+          const rel = a.f1Off - parsed.trailer.magicOff;
+          tdv.setFloat32(rel, 1.0, true);
+          tdv.setFloat64(rel + 4, a.d2, true);
+          animsPatched += 1;
+        }
+      }
+
+      const newEntCount = parsed.entCount + addedEntitiesCount;
+      const entCountBuf = new Uint8Array(4);
+      new DataView(entCountBuf.buffer).setUint32(0, newEntCount, true);
+
+      const outBytes = concatChunks([
+        parsed.bytes.subarray(0, parsed.entCountOff),
+        entCountBuf,
+        ...chunks,
+        trailerCopy
+      ]);
+
+      // Mandatory Pre-Download Self-Verification (re-parse byte 0 .. EOF!)
+      const verify = selfVerifyRepaired(parsed, outBytes, {
+        expectedEntCount: newEntCount,
+        sndId, beam1Id, beam2Id, sphereId,
+        openedLatchIds,
+        targetGaugeCount: newCount
+      });
+
+      return {
+        outBytes,
+        addedEntitiesCount,
+        animsPatched,
+        actions,
+        verify
+      };
+    }
+
+    function selfVerifyRepaired(origParsed, outBytes, exp) {
+      const reParsed = parseSave(outBytes);
+      if (reParsed.entCount !== exp.expectedEntCount) {
+        throw new Error(`VERIFY_FAIL: entity count ${reParsed.entCount} !== ${exp.expectedEntCount}`);
+      }
+      // Header before entity count must be byte-for-byte identical
+      if (!bytesEqual(origParsed.bytes.subarray(0, origParsed.entCountOff), outBytes.subarray(0, reParsed.entCountOff))) {
+        throw new Error('VERIFY_FAIL: header modified unexpectedly');
+      }
+      // Check zero duplicate entity IDs among parsed entities
+      const seen = new Set();
+      for (const e of reParsed.entities) {
+        if (seen.has(e.eid)) throw new Error(`VERIFY_FAIL: duplicate entity ID ${hexId(e.eid)}`);
+        seen.add(e.eid);
+      }
+
+      const reDiag = diagnoseSave(reParsed);
+      if (!reDiag.desertActive || !reDiag.beam1Exists || !reDiag.beam2Exists || !reDiag.sphereExists) {
+        throw new Error('VERIFY_FAIL: desert laser entities incomplete after repair');
+      }
+      if (reDiag.outOfRangeIds) {
+        throw new Error('VERIFY_FAIL: out-of-range dynamic ID still present');
+      }
+      if (!reDiag.desertRegisteredInGauge || reDiag.gaugeActiveCount !== exp.targetGaugeCount) {
+        throw new Error('VERIFY_FAIL: Gauge 0x0981 mismatch after repair');
+      }
+      for (const lid of exp.openedLatchIds) {
+        const l = reDiag.latches.find(x => x.eid === lid);
+        if (!l || !l.isOpen) throw new Error(`VERIFY_FAIL: latch ${hexId(lid)} not open after repair`);
+      }
+
+      return {
+        reParsed,
+        reDiag,
+        origSize: origParsed.bytes.length,
+        newSize: outBytes.length,
+        deltaBytes: outBytes.length - origParsed.bytes.length,
+        origSha256: sha256Hex(origParsed.bytes),
+        newSha256: sha256Hex(outBytes)
+      };
+    }
+
+    // Expose pure engine for automated verification / debugging
+    window.WitnessFixer = {
+      parseSave,
+      diagnoseSave,
+      repairSave,
+      sha256Hex
+    };
+
+    /* =========================================================================
+       6. Internationalization (中文 / English)
+       ========================================================================= */
+    const I18N = {
+      zh: {
+        pageTitle: 'The Witness 沙漠激光存档修复工具 | Desert Laser Save Fixer',
+        title: 'The Witness 沙漠激光存档修复工具',
+        subtitle: '修复沙漠激光消失、山顶计数器卡在 10/11、盒底锁扣无法开启的存档 Bug',
+        localBadge: '纯本地离线处理，不上传存档',
+        schematicStandby: '等待加载 .witness_campaign 存档以检测激光链路状态',
+        svgDesert: '沙漠激光塔',
+        svgMirror: '小镇反射镜',
+        svgGauge: '山顶计数器',
+        svgTop7: '顶面 7 锁扣',
+        svgBot4: '底面 4 锁扣',
+        dropTitle: '选择或拖入你的 .witness_campaign 存档',
+        dropHint: '仅读取并生成一份新的修复文件供下载，不会改动你的原文件。',
+        chooseFile: '选择存档文件',
+        pathLabel: 'Windows 存档默认目录：',
+        copyPath: '复制路径',
+        copied: '已复制',
+        reportHeading: '存档诊断结果',
+        repairBtn: '生成并下载修复存档',
+        repairedAgainBtn: '重新下载修复存档',
+        resetBtn: '清空并换一个存档',
+        guideHeading: '使用说明与防踩坑指南',
+        footerText: '开源单文件离线工具 · 专为《The Witness》PC v18 存档设计 · 请始终先备份原存档',
+        faq1Title: '修复前先确认：你遇到的是真 Bug 还是游戏机制？',
+        faq1Body: `<ul>
+          <li>全岛一共有 <strong>11 根激光</strong>（不是 12 根）：顶面 7 锁扣进山，底面 4 锁扣满 11 根全部弹开。</li>
+          <li>沙漠激光默认<strong>不会直射山顶</strong>，而是射向小镇屋顶的反射镜；请先确认你已在小镇屋顶调准镜子。</li>
+          <li>满足以下全部条件即为本文解决的真 Bug：<strong>沙漠装置已升起展开 + 中央湖 11 盏灯全亮 + 沙漠无光束 + 山顶盒底差 1 个锁扣</strong>。</li>
+        </ul>`,
+        faq2Title: '如何安全替换存档（必看：关闭 Steam 云同步与选档方式）',
+        faq2Body: `<ol>
+          <li><strong>先备份</strong> <code>%APPDATA%\\The Witness</code> 整个文件夹。</li>
+          <li>在 Steam 库中右键《The Witness》→ 属性 → 通用 → <strong>关闭 Steam 云同步</strong>，并确保游戏已完全退出。</li>
+          <li>将下载的修复文件放入 <code>%APPDATA%\\The Witness</code> 覆盖原同名 <code>.witness_campaign</code>（<strong>不要修改文件名</strong>，保留配套同名 <code>.png</code>）。</li>
+          <li>启动游戏后点击 <strong>读取游戏（Load a Game）</strong>，手动选中对应时间槽位进入（<strong>不要直接点“继续”</strong>，防止加载了别的自动存档）。</li>
+          <li>确认激光与山顶盒底锁扣正常后，在游戏里走几步触发一次新自动存档，再退出游戏重开 Steam 云同步（如提示冲突，选择<strong>上传本地文件</strong>）。</li>
+        </ol>`,
+        faq3Title: '技术透明：这个网页具体修改了存档里的哪些数据？',
+        faq3Body: `<p>《The Witness》PC 存档（版本 18）为未压缩、无校验和的二进制文件。本工具全程在你的浏览器内存中执行以下精确修补，其余所有实体、进度与变量逐字节保持不变：</p>
+        <ul>
+          <li>从 234 个经游戏引擎验证的安全动态实体 ID（<code>0x1e461 ~ 0x1fbc9</code>，避开 <code>0x22xxx</code> 静态场景实体段）中挑选当前存档完全空闲的 4 个 ID（优先 <code>0x1e9cd ~ 0x1e9d0</code>）。</li>
+          <li>修正沙漠激光塔 <code>0x12fc</code> 内部的悬空光束引用，补入缺失的 3 个自包含实体：<code>broken_laser</code>（沙漠→镜子）、<code>broken_laser_bounce</code>（镜子→山顶）、<code>broken_laser_sphere</code>（折射光球）。</li>
+          <li>向山顶计数器 <code>Gauge 0x0981</code> 补登记沙漠反射光束并更新数组对应位为 <code>1.0</code>。</li>
+          <li>自动定位山顶盒子 11 个锁扣（<code>obj_panels_End_top_LDoor_open</code>）中未开启的锁扣（通常为 <code>0x289dd</code>），补齐其 <code>Door</code> 开启记录与动画完成态。</li>
+          <li>下载前自动对生成结果执行从字节 <code>0</code> 到 <code>EOF</code> 的完整重解析与引用一致性校验，任一校验失败均会中止下载。</li>
+        </ul>`,
+        metaFile: '文件名',
+        metaPanels: '已解面板',
+        metaEPs: '环境谜题',
+        metaEntities: '实体总数',
+        metaParse: '解析校验模式',
+        parseFull: '全量严格 (0→EOF)',
+        parsePrefix: '前缀严格安全模式',
+        verdictNeedsTitle: '确认命中沙漠激光存档 Bug，可一键修复',
+        verdictNeedsDesc: (d) => `沙漠激光塔已激活，但检测到光束/光球实体缺失、动态 ID 越界或山顶第 ${d.targetGaugeCount} 锁扣未开。点击下方按钮即可离线修补并自动验证。`,
+        verdictHealthyTitle: '该存档的沙漠激光与山顶锁扣均正常，无需修复',
+        verdictHealthyDesc: (d) => `两段沙漠光束、折射光球均存在，山顶计数器已收录 ${d.gaugeActiveCount}/11 根激光，且 ${d.openLatchCount}/11 个盒锁扣已开启。若已满 11 根，请在山顶盒子下方楼梯处抬头看盒底画板。`,
+        verdictNotActiveTitle: '该存档尚未激活沙漠激光塔',
+        verdictNotActiveDesc: '沙漠激光塔 0x12fc 尚未进入已升起发射态（state = 6）。请先在游戏内完成沙漠地下谜题并乘升降台升起激光装置。',
+        verdictMirrorTitle: '未命中沙漠激光 Bug：你只需在小镇屋顶调准反射镜',
+        verdictMirrorDesc: '沙漠主光束（broken_laser）本身是正常的，但小镇屋顶反射镜（0x09fa3）尚未转向山顶，因此光束还没打到山顶。无需修改存档，直接回游戏去小镇屋顶旋转反射镜即可。',
+        schematicMirrorWait: '沙漠主光束正常，小镇反射镜尚未对准山顶（无需修改存档）',
+        chkTower: '1. 沙漠激光塔（0x12fc）与湖面灯笼',
+        chkBeams: '2. 沙漠两段光束与折射光球',
+        chkMirror: '3. 小镇屋顶反射镜朝向（0x09fa3）',
+        chkGauge: '4. 山顶计数器（0x0981）与 11 个盒锁扣',
+        tagOk: '正常',
+        tagBroken: '需修复',
+        tagWarn: '需注意',
+        tagWait: '未激活',
+        mirrorCheckbox: '同时将小镇屋顶反射镜（0x09fa3）自动对准山顶（若不勾选，建议先回游戏手动去小镇屋顶转准镜子再修）',
+        verifyTitle: '修复完成并通过全量二进制自检（已触发下载）',
+        schematicFixed: (n) => `修复完成并校验通过：沙漠双段光束已恢复，山顶计数器 ${n}/11，对应锁扣已开启`,
+        schematicNeeds: (g, l) => `检测到异常：山顶计数器 ${g}/11，盒锁扣已开 ${l}/11（缺失链路已标红）`,
+        schematicHealthy: (g, l) => `链路完好：两段沙漠光束正常，山顶计数器 ${g}/11，盒锁扣已开 ${l}/11`,
+        schematicInactive: '沙漠激光塔尚未激活',
+        latchSummary: (o) => `盒锁扣：${o} / 11 已开`,
+        errNotWitness: '无法识别该文件：这不是有效的《The Witness》PC 存档（.witness_campaign）。',
+        errVersion: (v) => `不支持的存档版本（v${v}），本工具目前仅支持 PC 正式版 v18 存档。`,
+        errGeneric: (m) => `解析或校验失败：${m}（未修改任何文件）。`
+      },
+      en: {
+        pageTitle: 'The Witness Desert Laser Save Fixer | Offline .witness_campaign Repair',
+        title: 'The Witness Desert Laser Save Fixer',
+        subtitle: 'Repairs missing Desert laser beams, stuck 10/11 Mountain Gauge, and locked underside box latch',
+        localBadge: '100% local in-browser · Never uploaded',
+        schematicStandby: 'Load a .witness_campaign file to inspect the Desert → Town Mirror → Mountain circuit',
+        svgDesert: 'Desert Laser',
+        svgMirror: 'Town Mirror',
+        svgGauge: 'Mountain Gauge',
+        svgTop7: 'Top 7 Latches',
+        svgBot4: 'Bottom 4 Latches',
+        dropTitle: 'Choose or drop your .witness_campaign save file',
+        dropHint: 'Non-destructive: generates a newly repaired download without altering your original file.',
+        chooseFile: 'Choose save file',
+        pathLabel: 'Default Windows save folder:',
+        copyPath: 'Copy path',
+        copied: 'Copied',
+        reportHeading: 'Diagnostic report',
+        repairBtn: 'Repair & download save',
+        repairedAgainBtn: 'Download repaired save again',
+        resetBtn: 'Load another save',
+        guideHeading: 'Usage guide & troubleshooting',
+        footerText: 'Single-file offline tool · Built for The Witness PC v18 saves · Always back up your save first',
+        faq1Title: 'Check first: Is this a real bug or intended puzzle logic?',
+        faq1Body: `<ul>
+          <li>There are <strong>11 lasers total</strong> (not 12): 7 open the top latches, all 11 open the 4 underside latches.</li>
+          <li>The Desert laser does <strong>not</strong> point straight at the Mountain by default—it hits a reflector on a Town rooftop that you must aim toward the Mountain first.</li>
+          <li>You hit this exact bug if: <strong>the Desert tower is raised & open + all 11 lake lanterns are lit + no Desert beam is visible + 1 latch on the Mountain box underside stays shut</strong>.</li>
+        </ul>`,
+        faq2Title: 'How to install the repaired save safely (Steam Cloud & Load Game)',
+        faq2Body: `<ol>
+          <li><strong>Back up</strong> your entire <code>%APPDATA%\\The Witness</code> folder first.</li>
+          <li>In Steam, right-click The Witness → Properties → General → <strong>disable Steam Cloud</strong>, and make sure the game is closed.</li>
+          <li>Replace the matching <code>.witness_campaign</code> in <code>%APPDATA%\\The Witness</code> with the downloaded file (<strong>keep the exact original filename</strong> and matching <code>.png</code>).</li>
+          <li>Launch the game and open <strong>Load a Game</strong>, manually selecting that exact timestamp slot (<strong>do not click Continue</strong> if newer autosaves exist).</li>
+          <li>Once you confirm the beams and bottom latch work, walk around to trigger a fresh autosave, exit, and re-enable Steam Cloud (choose <strong>Upload local files</strong> if prompted).</li>
+        </ol>`,
+        faq3Title: 'Technical details: What exact bytes does this tool change?',
+        faq3Body: `<p>PC v18 <code>.witness_campaign</code> files are uncompressed binary streams with no checksum. All other entities, progress, and variables remain bit-for-bit identical:</p>
+        <ul>
+          <li>Selects 4 unused IDs from 234 engine-verified dynamic IDs (<code>0x1e461–0x1fbc9</code>, avoiding static world ID ranges like <code>0x22xxx</code>), preferring <code>0x1e9cd–0x1e9d0</code>.</li>
+          <li>Updates dangling references on Desert Laser <code>0x12fc</code> and inserts the 3 missing self-contained entities: <code>broken_laser</code>, <code>broken_laser_bounce</code>, and <code>broken_laser_sphere</code>.</li>
+          <li>Registers the bounced beam in Mountain <code>Gauge 0x0981</code> and sets the matching latch slot to <code>1.0</code>.</li>
+          <li>Finds the closed Mountain box latch (<code>obj_panels_End_top_LDoor_open</code>, typically <code>0x289dd</code>), adds its open <code>Door</code> record, and sets its animation to completed.</li>
+          <li>Automatically re-parses the patched buffer from byte <code>0</code> to <code>EOF</code> before download; any check failure aborts download.</li>
+        </ul>`,
+        metaFile: 'File name',
+        metaPanels: 'Panels solved',
+        metaEPs: 'Env. puzzles',
+        metaEntities: 'Entities',
+        metaParse: 'Parse mode',
+        parseFull: 'Full strict (0→EOF)',
+        parsePrefix: 'Prefix-strict safe',
+        verdictNeedsTitle: 'Desert laser bug detected — ready to repair',
+        verdictNeedsDesc: (d) => `Desert Laser 0x12fc is active, but missing beam/sphere entities, out-of-range IDs, or closed latch #${d.targetGaugeCount} were detected. Click below to generate a self-verified fix.`,
+        verdictHealthyTitle: 'Desert laser & Mountain box latches look healthy',
+        verdictHealthyDesc: (d) => `Both Desert beams and refraction sphere exist, Mountain Gauge has ${d.gaugeActiveCount}/11 lasers, and ${d.openLatchCount}/11 latches are open. Walk down the summit stairs and look up at the underside of the box.`,
+        verdictNotActiveTitle: 'Desert laser tower is not activated yet',
+        verdictNotActiveDesc: 'Desert Laser 0x12fc is not yet in raised/firing state (state 6). Complete the Desert Ruins underground puzzles and raise the elevator first.',
+        verdictMirrorTitle: 'Not the Desert Laser Bug — aim the Town rooftop mirror first',
+        verdictMirrorDesc: 'Your primary Desert beam (broken_laser) is intact, but the Town rooftop mirror (0x09fa3) is not rotated toward the Mountain yet. No save edit is needed—simply rotate the mirror in-game.',
+        schematicMirrorWait: 'Primary Desert beam is intact; Town rooftop mirror is not yet aimed at the Mountain',
+        chkTower: '1. Desert Laser (0x12fc) & Lake Lanterns',
+        chkBeams: '2. Desert Beams & Refraction Sphere',
+        chkMirror: '3. Town Rooftop Mirror Angle (0x09fa3)',
+        chkGauge: '4. Mountain Gauge (0x0981) & 11 Box Latches',
+        tagOk: 'Healthy',
+        tagBroken: 'Needs fix',
+        tagWarn: 'Notice',
+        tagWait: 'Inactive',
+        mirrorCheckbox: 'Also rotate Town rooftop mirror (0x09fa3) to aim at the Mountain (leave unchecked if you prefer aiming it in-game first)',
+        verifyTitle: 'Repaired & passed full binary self-verification (download started)',
+        schematicFixed: (n) => `Verified fix: both Desert beams restored, Mountain Gauge ${n}/11, latch unlocked`,
+        schematicNeeds: (g, l) => `Broken link found: Mountain Gauge ${g}/11, box latches open ${l}/11 (missing links highlighted)`,
+        schematicHealthy: (g, l) => `Circuit intact: both Desert beams present, Mountain Gauge ${g}/11, box latches ${l}/11`,
+        schematicInactive: 'Desert laser tower not yet raised',
+        latchSummary: (o) => `Latches: ${o} / 11 open`,
+        errNotWitness: 'Unrecognized file: not a valid The Witness PC save (.witness_campaign).',
+        errVersion: (v) => `Unsupported save version (v${v}). This tool supports PC v18 saves.`,
+        errGeneric: (m) => `Parse or verification failed: ${m} (no files were modified).`
+      }
+    };
+
+    /* =========================================================================
+       7. UI Controller
+       ========================================================================= */
+    let currentLang = 'zh';
+    let currentFile = null;
+    let currentParsed = null;
+    let currentDiag = null;
+    let lastRepairResult = null;
+
+    const $ = (id) => document.getElementById(id);
+
+    function t(key, ...args) {
+      const val = I18N[currentLang][key];
+      return typeof val === 'function' ? val(...args) : val;
+    }
+
+    function announce(msg) {
+      const el = $('live-status');
+      el.textContent = '';
+      requestAnimationFrame(() => { el.textContent = msg; });
+    }
+
+    function applyLanguage(lang) {
+      currentLang = lang;
+      document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
+      document.title = t('pageTitle');
+      $('btn-lang-zh').setAttribute('aria-pressed', String(lang === 'zh'));
+      $('btn-lang-en').setAttribute('aria-pressed', String(lang === 'en'));
+
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        if (key in I18N[lang]) el.textContent = t(key);
+      });
+      document.querySelectorAll('[data-i18n-html]').forEach(el => {
+        const key = el.getAttribute('data-i18n-html');
+        if (key in I18N[lang]) el.innerHTML = t(key);
+      });
+
+      $('svg-lbl-desert').textContent = t('svgDesert');
+      $('svg-lbl-mirror').textContent = t('svgMirror');
+      $('svg-lbl-gauge').textContent = t('svgGauge');
+      $('svg-lbl-top7').textContent = t('svgTop7');
+      $('svg-lbl-bot4').textContent = t('svgBot4');
+
+      if (currentParsed && currentDiag) {
+        renderDiagnosis();
+        if (lastRepairResult) renderVerification(lastRepairResult);
+      } else {
+        $('circuit-state-text').textContent = t('schematicStandby');
+      }
+    }
+
+    function updateSchematic(diag, isPostRepair = false) {
+      if (!diag) {
+        $('svg-desert').dataset.state = 'idle';
+        $('svg-beam1').dataset.state = 'idle';
+        $('svg-mirror').dataset.state = 'idle';
+        $('svg-sphere').dataset.state = 'idle';
+        $('svg-beam2').dataset.state = 'idle';
+        $('svg-gauge').dataset.state = 'idle';
+        $('svg-gauge-link').dataset.state = 'idle';
+        $('svg-gauge-count').textContent = '--';
+        document.querySelectorAll('.svg-latch').forEach(el => { el.dataset.state = 'idle'; });
+        $('circuit-state-text').textContent = t('schematicStandby');
+        $('circuit-latch-summary').textContent = '';
+        return;
+      }
+
+      const b1Ok = diag.beam1Exists && !diag.outOfRangeIds;
+      const b2Ok = diag.beam2Exists && !diag.outOfRangeIds;
+      const sphOk = diag.sphereExists && !diag.outOfRangeIds;
+
+      $('svg-desert').dataset.state = diag.desertActive ? 'ok' : 'idle';
+      $('svg-beam1').dataset.state = !diag.desertActive ? 'idle' : (b1Ok ? 'ok' : 'broken');
+      $('svg-mirror').dataset.state = !diag.desertActive ? 'idle' : (diag.mirrorAligned ? 'ok' : 'warn');
+      $('svg-sphere').dataset.state = !diag.desertActive ? 'idle' : (sphOk ? 'ok' : 'broken');
+      $('svg-beam2').dataset.state = !diag.desertActive ? 'idle' : (b2Ok ? 'ok' : 'broken');
+
+      const gaugeOk = diag.desertRegisteredInGauge && diag.gaugeActiveCount >= 11;
+      $('svg-gauge').dataset.state = !diag.desertActive ? 'idle' : (diag.desertRegisteredInGauge ? 'ok' : 'broken');
+      $('svg-gauge-link').dataset.state = !diag.desertActive ? 'idle' : (diag.latchesToOpen.length === 0 ? 'ok' : 'broken');
+      $('svg-gauge-count').textContent = `${diag.gaugeActiveCount}/11`;
+      $('svg-gauge-count').setAttribute('fill', diag.desertRegisteredInGauge ? '#15222e' : '#dce6ee');
+
+      const latchMap = new Map(diag.latches.map(l => ['0x' + l.eid.toString(16), l.isOpen]));
+      document.querySelectorAll('.svg-latch').forEach(el => {
+        const key = el.getAttribute('data-latch');
+        el.dataset.state = latchMap.get(key) ? 'open' : 'closed';
+      });
+
+      $('circuit-latch-summary').textContent = t('latchSummary', diag.openLatchCount);
+      if (isPostRepair) {
+        $('circuit-state-text').textContent = t('schematicFixed', diag.gaugeActiveCount);
+      } else if (diag.verdict === 'DESERT_NOT_ACTIVATED') {
+        $('circuit-state-text').textContent = t('schematicInactive');
+      } else if (diag.verdict === 'MIRROR_NOT_ALIGNED') {
+        $('circuit-state-text').textContent = t('schematicMirrorWait');
+      } else if (diag.verdict === 'ALREADY_HEALTHY') {
+        $('circuit-state-text').textContent = t('schematicHealthy', diag.gaugeActiveCount, diag.openLatchCount);
+      } else {
+        $('circuit-state-text').textContent = t('schematicNeeds', diag.gaugeActiveCount, diag.openLatchCount);
+      }
+    }
+
+    function renderDiagnosis() {
+      const p = currentParsed;
+      const d = currentDiag;
+      const isZh = currentLang === 'zh';
+
+      $('report-panel').hidden = false;
+      const vb = $('verdict-banner');
+      if (d.verdict === 'NEEDS_REPAIR') {
+        vb.dataset.tone = 'warn';
+        $('verdict-title').textContent = t('verdictNeedsTitle');
+        $('verdict-desc').textContent = t('verdictNeedsDesc', d);
+      } else if (d.verdict === 'ALREADY_HEALTHY') {
+        vb.dataset.tone = 'ok';
+        $('verdict-title').textContent = t('verdictHealthyTitle');
+        $('verdict-desc').textContent = t('verdictHealthyDesc', d);
+      } else if (d.verdict === 'MIRROR_NOT_ALIGNED') {
+        vb.dataset.tone = 'warn';
+        $('verdict-title').textContent = t('verdictMirrorTitle');
+        $('verdict-desc').textContent = t('verdictMirrorDesc');
+      } else {
+        vb.dataset.tone = 'error';
+        $('verdict-title').textContent = t('verdictNotActiveTitle');
+        $('verdict-desc').textContent = t('verdictNotActiveDesc');
+      }
+
+      // Meta grid
+      const metas = [
+        [t('metaFile'), currentFile.name, true],
+        [t('metaPanels'), `${p.panelsSolved} / ${p.panelsTotal}`, false],
+        [t('metaEPs'), `${p.epsSolved} / ${p.epsTotal}`, false],
+        [t('metaEntities'), `${p.entCount} (${p.bytes.length.toLocaleString()} B)`, false],
+        [t('metaParse'), p.parseMode === 'full-strict' ? t('parseFull') : t('parsePrefix'), false]
+      ];
+      const mg = $('meta-grid');
+      mg.innerHTML = '';
+      for (const [k, v, isWide] of metas) {
+        const div = document.createElement('div');
+        div.className = isWide ? 'meta-item meta-item--file' : 'meta-item';
+        const dt = document.createElement('dt'); dt.textContent = k;
+        const dd = document.createElement('dd');
+        if (isWide && v.includes('.witness_campaign')) {
+          const idx = v.lastIndexOf('.witness_campaign');
+          dd.append(v.slice(0, idx), document.createElement('wbr'), v.slice(idx));
+        } else {
+          dd.textContent = v;
+        }
+        div.append(dt, dd);
+        mg.append(div);
+      }
+
+      // 4-point checklist
+      const checks = [];
+
+      // 1. Desert tower
+      checks.push({
+        name: t('chkTower'),
+        tone: d.desertActive ? 'ok' : 'error',
+        tag: d.desertActive ? t('tagOk') : t('tagWait'),
+        detail: isZh
+          ? `中央湖激活激光塔：${d.activeLaserIds.length} / 11；沙漠塔 0x12fc 状态 = ${d.desertState ?? '未找到'}${d.outOfRangeIds ? `（引用了越界静态段 ID：${hexId(d.curBeam1Id)} / ${hexId(d.curBeam2Id)}）` : ''}`
+          : `Active lake lasers: ${d.activeLaserIds.length} / 11; Desert 0x12fc state = ${d.desertState ?? 'missing'}${d.outOfRangeIds ? ` (out-of-range IDs: ${hexId(d.curBeam1Id)} / ${hexId(d.curBeam2Id)})` : ''}`
+      });
+
+      // 2. Beams & sphere
+      const beamsOk = d.beam1Exists && d.beam2Exists && d.sphereExists && !d.outOfRangeIds;
+      const missingParts = [];
+      if (!d.beam1Exists) missingParts.push('broken_laser');
+      if (!d.beam2Exists) missingParts.push('broken_laser_bounce');
+      if (!d.sphereExists) missingParts.push('broken_laser_sphere');
+      checks.push({
+        name: t('chkBeams'),
+        tone: !d.desertActive ? 'warn' : (beamsOk ? 'ok' : 'error'),
+        tag: !d.desertActive ? t('tagWait') : (beamsOk ? t('tagOk') : t('tagBroken')),
+        detail: beamsOk
+          ? (isZh
+            ? `均存在且位于安全动态 ID 段（${hexId(d.beam1Entity.eid)} / ${hexId(d.beam2Entity.eid)} / ${hexId(d.sphereEntity.eid)}）`
+            : `All 3 present in safe dynamic ID range (${hexId(d.beam1Entity.eid)} / ${hexId(d.beam2Entity.eid)} / ${hexId(d.sphereEntity.eid)})`)
+          : (isZh
+            ? `缺失实体：${missingParts.join('、') || '无'}${d.outOfRangeIds ? '；需迁移至安全动态 ID 段' : ''}`
+            : `Missing: ${missingParts.join(', ') || 'none'}${d.outOfRangeIds ? '; will reassign to safe dynamic IDs' : ''}`)
+      });
+
+      // 3. Town mirror
+      checks.push({
+        name: t('chkMirror'),
+        tone: d.mirrorAligned ? 'ok' : 'warn',
+        tag: d.mirrorAligned ? t('tagOk') : t('tagWarn'),
+        detail: d.mirrorAligned
+          ? (isZh ? `小镇屋顶反射镜已对准山顶（0x09fa3 = ${d.mirrorOpenVal.toFixed(4)}）` : `Town mirror is already aimed at the Mountain (0x09fa3 = ${d.mirrorOpenVal.toFixed(4)})`)
+          : (isZh
+            ? `反射镜当前角度为 ${d.mirrorOpenVal !== null ? d.mirrorOpenVal.toFixed(4) : '默认初始角度'}（山顶对齐值为 0.5833），可先回游戏调准或勾选下方自动对准`
+            : `Mirror angle is ${d.mirrorOpenVal !== null ? d.mirrorOpenVal.toFixed(4) : 'default'} (Mountain alignment is 0.5833); aim it in-game first or enable auto-align below`)
+      });
+
+      // 4. Gauge + 11 latches
+      const gaugeAndLatchesOk = d.desertRegisteredInGauge && d.latchesToOpen.length === 0;
+      const closedHex = d.closedLatches.map(x => hexId(x.eid)).join(', ');
+      const toOpenHex = d.latchesToOpen.map(x => hexId(x.eid)).join(', ');
+      checks.push({
+        name: t('chkGauge'),
+        tone: !d.desertActive ? 'warn' : (gaugeAndLatchesOk ? 'ok' : 'error'),
+        tag: !d.desertActive ? t('tagWait') : (gaugeAndLatchesOk ? t('tagOk') : t('tagBroken')),
+        detail: isZh
+          ? `山顶计数器当前登记 ${d.gaugeActiveCount} / 11 根激光；盒锁扣已开 ${d.openLatchCount} / 11${d.latchesToOpen.length > 0 ? `；本次将补开锁扣：${toOpenHex}` : (closedHex ? `（其余未开锁扣：${closedHex}）` : '（全部 11 个锁扣均已开启）')}`
+          : `Mountain Gauge lists ${d.gaugeActiveCount} / 11 lasers; box latches open: ${d.openLatchCount} / 11${d.latchesToOpen.length > 0 ? `; will unlock: ${toOpenHex}` : (closedHex ? ` (remaining closed: ${closedHex})` : ' (all 11 latches open)')}`
+      });
+
+      const cl = $('check-list');
+      cl.innerHTML = '';
+      for (const item of checks) {
+        const li = document.createElement('li');
+        li.className = 'check-row';
+        const nm = document.createElement('span');
+        nm.className = 'check-name';
+        nm.textContent = item.name;
+        const st = document.createElement('span');
+        st.className = 'status-tag';
+        st.dataset.tone = item.tone;
+        st.textContent = item.tag;
+        const dt = document.createElement('p');
+        dt.className = 'check-detail';
+        dt.textContent = item.detail;
+        li.append(nm, st, dt);
+        cl.append(li);
+      }
+
+      // Optional mirror alignment checkbox (default ON when fixing a bugged save whose mirror isn't aimed yet)
+      const showMirrorOpt = d.verdict === 'NEEDS_REPAIR' && !d.mirrorAligned;
+      $('mirror-option-box').hidden = !showMirrorOpt;
+      $('lbl-align-mirror').textContent = t('mirrorCheckbox');
+
+      const btnRepair = $('btn-repair');
+      btnRepair.disabled = d.verdict !== 'NEEDS_REPAIR';
+      btnRepair.textContent = lastRepairResult ? t('repairedAgainBtn') : t('repairBtn');
+
+      updateSchematic(lastRepairResult ? lastRepairResult.verify.reDiag : d, Boolean(lastRepairResult));
+    }
+
+    function renderVerification(res) {
+      const isZh = currentLang === 'zh';
+      $('verify-box').hidden = false;
+      $('verify-heading').textContent = t('verifyTitle');
+      const ul = $('verify-list');
+      ul.innerHTML = '';
+
+      const lines = [];
+      for (const act of res.actions) {
+        if (act.type === 'desert_entities') {
+          lines.push(isZh
+            ? `已分配安全动态 ID 并补齐 3 个实体：0x12fc → 句柄 ${hexId(act.sndId)}，光束 ${hexId(act.beam1Id)} / ${hexId(act.beam2Id)}，光球 ${hexId(act.sphereId)}`
+            : `Assigned safe dynamic IDs & inserted 3 entities: handle ${hexId(act.sndId)}, beams ${hexId(act.beam1Id)} / ${hexId(act.beam2Id)}, sphere ${hexId(act.sphereId)}`);
+        } else if (act.type === 'gauge') {
+          lines.push(isZh
+            ? `已更新山顶计数器 Gauge 0x0981：登记 ${act.count} / 11 根激光（含反射光束 ${hexId(act.beam2Id)}）`
+            : `Updated Mountain Gauge 0x0981: ${act.count} / 11 lasers (including ${hexId(act.beam2Id)})`);
+        } else if (act.type === 'latches') {
+          lines.push(isZh
+            ? `已补开山顶盒锁扣 Door 与动画：${act.ids.map(hexId).join(', ')}（动画已置为 1.0667 / 1.0667）`
+            : `Unlocked Mountain box latch Door & animation: ${act.ids.map(hexId).join(', ')}`);
+        } else if (act.type === 'mirror_align') {
+          lines.push(isZh
+            ? '已同步旋转小镇屋顶反射镜（0x09fa3）至对准山顶角度'
+            : 'Rotated Town rooftop mirror (0x09fa3) to aim at the Mountain');
+        }
+      }
+
+      const sign = res.verify.deltaBytes >= 0 ? '+' : '';
+      lines.push(isZh
+        ? `体积与实体计数：${res.verify.origSize.toLocaleString()} B → ${res.verify.newSize.toLocaleString()} B（${sign}${res.verify.deltaBytes} B），实体数 ${currentParsed.entCount} → ${res.verify.reParsed.entCount}`
+        : `Size & entities: ${res.verify.origSize.toLocaleString()} B → ${res.verify.newSize.toLocaleString()} B (${sign}${res.verify.deltaBytes} B), entities ${currentParsed.entCount} → ${res.verify.reParsed.entCount}`);
+      lines.push(isZh
+        ? `全量重解析 0 → EOF 通过 · 修复档 SHA-256：${res.verify.newSha256.slice(0, 16)}…`
+        : `Full 0 → EOF re-parse passed · Repaired SHA-256: ${res.verify.newSha256.slice(0, 16)}…`);
+
+      for (const text of lines) {
+        const li = document.createElement('li');
+        li.textContent = text;
+        ul.append(li);
+      }
+    }
+
+    function showError(err) {
+      const box = $('error-banner');
+      const msg = String(err?.message || err);
+      let friendly = t('errGeneric', msg);
+      if (msg === 'ERR_NOT_WITNESS') friendly = t('errNotWitness');
+      else if (msg.startsWith('ERR_VERSION:')) friendly = t('errVersion', msg.split(':')[1]);
+
+      box.textContent = friendly;
+      box.hidden = false;
+      $('report-panel').hidden = true;
+      updateSchematic(null);
+      announce(friendly);
+    }
+
+    function clearError() {
+      $('error-banner').hidden = true;
+      $('error-banner').textContent = '';
+    }
+
+    async function handleFile(file) {
+      if (!file) return;
+      clearError();
+      lastRepairResult = null;
+      $('verify-box').hidden = true;
+      $('chk-align-mirror').checked = false;
+
+      try {
+        const buf = await file.arrayBuffer();
+        const bytes = new Uint8Array(buf);
+        const parsed = parseSave(bytes);
+        const diag = diagnoseSave(parsed);
+
+        currentFile = file;
+        currentParsed = parsed;
+        currentDiag = diag;
+        $('chk-align-mirror').checked = (diag.verdict === 'NEEDS_REPAIR' && !diag.mirrorAligned);
+
+        renderDiagnosis();
+        announce($('verdict-title').textContent);
+      } catch (err) {
+        currentFile = null;
+        currentParsed = null;
+        currentDiag = null;
+        showError(err);
+      }
+    }
+
+    function triggerDownload(bytes, filename) {
+      const blob = new Blob([bytes], { type: 'application/octet-stream' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+    }
+
+    /* =========================================================================
+       8. Event Bindings (No inline handlers)
+       ========================================================================= */
+    $('btn-lang-zh').addEventListener('click', () => applyLanguage('zh'));
+    $('btn-lang-en').addEventListener('click', () => applyLanguage('en'));
+
+    $('save-file-input').addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (file) handleFile(file);
+    });
+
+    const dropZone = $('drop-zone');
+    dropZone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      dropZone.dataset.drag = 'active';
+    });
+    dropZone.addEventListener('dragleave', (e) => {
+      if (!dropZone.contains(e.relatedTarget)) {
+        delete dropZone.dataset.drag;
+      }
+    });
+    dropZone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      delete dropZone.dataset.drag;
+      const file = e.dataTransfer?.files?.[0];
+      if (file) handleFile(file);
+    });
+
+    $('btn-copy-path').addEventListener('click', async () => {
+      const btn = $('btn-copy-path');
+      const pathText = '%APPDATA%\\The Witness';
+      try {
+        await navigator.clipboard.writeText(pathText);
+        btn.textContent = t('copied');
+        announce(t('copied'));
+        setTimeout(() => { btn.textContent = t('copyPath'); }, 1800);
+      } catch {
+        // Fallback selection on restricted file:// contexts
+        const range = document.createRange();
+        range.selectNodeContents($('save-path-code'));
+        const sel = window.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(range);
+      }
+    });
+
+    $('btn-repair').addEventListener('click', () => {
+      if (!currentParsed || !currentDiag) return;
+      clearError();
+      try {
+        const res = repairSave(currentParsed, currentDiag, {
+          alignMirror: $('chk-align-mirror').checked
+        });
+        lastRepairResult = res;
+        renderVerification(res);
+        updateSchematic(res.verify.reDiag, true);
+        $('btn-repair').textContent = t('repairedAgainBtn');
+        triggerDownload(res.outBytes, currentFile.name);
+        announce(t('verifyTitle'));
+      } catch (err) {
+        showError(err);
+      }
+    });
+
+    $('btn-reset').addEventListener('click', () => {
+      currentFile = null;
+      currentParsed = null;
+      currentDiag = null;
+      lastRepairResult = null;
+      $('save-file-input').value = '';
+      $('report-panel').hidden = true;
+      $('verify-box').hidden = true;
+      clearError();
+      updateSchematic(null);
+      $('save-file-input').focus();
+    });
+
+    applyLanguage('zh');
+  })();
+  </script>
+</body>
+</html>

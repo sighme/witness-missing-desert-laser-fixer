@@ -1,0 +1,5 @@
+# Never commit personal game saves or screenshots
+*.witness_campaign
+*.png
+.DS_Store
+Thumbs.db

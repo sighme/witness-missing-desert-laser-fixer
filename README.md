@@ -5,7 +5,7 @@
 > **在线直达 / Open in Browser:** https://sighme.github.io/witness-missing-desert-laser-fixer/
 >
 > **纯本地离线运行 · 绝不上传存档 / 100% Local In-Browser · Never Uploads Your Save**
-> 所有二进制解析、修补与校验均在你的浏览器内存中完成；也可直接下载本仓库的 [`index.html`](./index.html)（单文件零依赖），断网双击打开使用。
+> 所有二进制解析、修补与校验均在你的浏览器内存中完成；也可直接下载本仓库的 [`index.html`](./index.html)（单文件零依赖），双击打开使用。
 
 ---
 
